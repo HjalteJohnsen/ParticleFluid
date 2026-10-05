@@ -1,0 +1,3 @@
+Boundaries of the simulation are not behaving well
+
+Some of the pressure gradients are known to be infinite!

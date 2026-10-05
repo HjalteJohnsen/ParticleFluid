@@ -1,0 +1,28 @@
+Still working off the [-1:1] coordinates of the base SDL3 window.
+	-	Change to transform coordinates into own values.
+
+Need to swap to different hashing function
+	-	Want no predetermined bounds
+
+(Does not work for infinite grid! (finite memory))
+Swap to CellData based on cellCount indexing instead of vertexCount indexing, where the hash value of the cell becomes the index.
+	-	Easier neighborhood initialization
+
+Change the deltatime implementation to be correct
+	-	Find some way to approximate the average gradient vector.
+
+Bezier curve based interpolation between simulation steps using intersection between velocity vector lines (Completed)
+
+Block/SIMD accumulate densities, pressures and viscosities (May not be possible)
+
+Separate smoothing functions for near pressure and normal pressure.
+	-	Orbital effects happen over much greater distances than nucleus repelling
+	-	Need separate hashing for near density.
+
+Hardcode the workload to each thread and make controller just tell when to do work (Completed)
+
+Async render dispatch thread from simulation loop.
+
+Thoroughly test the entire implementation
+
+Implement coordinate sorting to eliminate the need for hashing.
