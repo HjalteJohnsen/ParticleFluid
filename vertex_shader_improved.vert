@@ -1,15 +1,19 @@
 #version 450
 
-layout(location = 0) in vec3 inPosition;
-layout(location = 1) in vec3 inVelocity;
+layout(location = 0) in float inPositionX;
+layout(location = 1) in float inPositionY;
+layout(location = 2) in float inPositionZ;
+layout(location = 3) in float inVelocityX;
+layout(location = 4) in float inVelocityY;
+layout(location = 5) in float inVelocityZ;
 
 layout(location = 0) out vec3 outColor;
 
 void main() {
-    gl_Position = vec4(inPosition, 1.0);
+    gl_Position = vec4(inPositionX, inPositionY, inPositionZ, 1.0);
     gl_PointSize = 5.0;
 
-    float speed = length(inVelocity);
+    float speed = length(vec3(inVelocityX, inVelocityY, inVelocityZ));
 
     // Juster denne værdi efter din simulation.
     // Lavere værdi gør partikler hurtigere røde.

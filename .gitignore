@@ -9,6 +9,11 @@
 *.user
 *.userosscache
 *.sln.docstates
+SDL3
+libSDL3.so
+libSDL3.so.0
+libSDL3.so.0.5.0
+ParticleFluidProgram
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs

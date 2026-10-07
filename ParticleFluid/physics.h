@@ -8,7 +8,6 @@
 #include <immintrin.h>
 #include <vector>
 #include <assert.h>
-#include <process.h>
 
 static inline __m256 precise_rsqrt_ps(
 	const __m256& x

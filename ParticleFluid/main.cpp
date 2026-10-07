@@ -1,10 +1,9 @@
-#pragma once
-
+//#pragma once
+#include <SDL3/SDL.h>
 #include <iostream>
 #include <fstream>
 #include <string>
 #include <thread>
-#include <ppl.h>
 #include <array>
 #include "structs.h"
 #include "Application.h"
@@ -16,7 +15,7 @@
 
 static constexpr int num_ts = 3;
 
-static consteval std::array<float, num_ts> initTs() {
+static std::array<float, num_ts> initTs() {
 	std::array<float, num_ts> temp{};
 	float scalar = 1 / (float)num_ts;
 	for (int i = 1; i <= num_ts; i++) {
@@ -28,10 +27,10 @@ static consteval std::array<float, num_ts> initTs() {
 	return temp;
 }
 
-//auto ts = initTs();
-
-
 int main(int argc, char* argv[]) {
+
+
+	//auto ts = initTs();
 
 	static float mouseX = 0.0f;
 	static float mouseY = 0.0f;
@@ -54,7 +53,7 @@ int main(int argc, char* argv[]) {
 
 	//static Uint64 lastUpdateTime = 0;
 
-	static Application app = Application();
+	static Application app {};
 
 	static Application& app_ref = app;
 
@@ -62,7 +61,7 @@ int main(int argc, char* argv[]) {
 
 	static Threading threads = Threading(app_ref, &mouseWorld, &repelParticles, &attractParticles);
 
-	static constexpr auto ts = initTs();
+	static auto ts = initTs();
 
 	static void* const data[6] = {
 		(void* const)app.verticesX,

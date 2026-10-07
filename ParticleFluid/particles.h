@@ -6,7 +6,6 @@
 #include <string>
 #include <algorithm>
 #include <execution>
-#include <ppl.h>
 #include <chrono>
 #include <assert.h>
 #include <cstdlib>
@@ -19,7 +18,7 @@
 #include "multithreadNew.h"
 #include "position.h"
 
-static inline void updateDensitiesSIMD(
+static void updateDensitiesSIMD(
 	const Application& app,
 	const int& i_start,
 	const int& i_end
@@ -61,7 +60,7 @@ static inline void updateDensitiesSIMD(
 				__m256i temp_mask1 = _mm256_cmpgt_epi32(endIndex, particleIndices);
 				__m256i temp_mask2 = _mm256_cmpeq_epi32(endIndex, particleIndices);
 				
-				__m256i mask = _mm256_or_epi32(temp_mask1, temp_mask2);
+				__m256i mask = _mm256_or_si256(temp_mask1, temp_mask2);
 				//__m256i mask = temp_mask1;
 
 				__m256 xs = _mm256_maskload_ps(&app.sortedPredVerticesX[l], mask);
@@ -101,7 +100,7 @@ static inline void updateDensitiesSIMD(
 	}
 }
 
-static inline void updateGradientVectorsSIMD(
+static void updateGradientVectorsSIMD(
 	const Application& app,
 	const int i_start,
 	const int i_end
@@ -161,7 +160,7 @@ static inline void updateGradientVectorsSIMD(
 				__m256i temp_mask1 = _mm256_cmpgt_epi32(endIndex, particleIndices);
 				__m256i temp_mask2 = _mm256_cmpeq_epi32(endIndex, particleIndices);
 
-				__m256i mask = _mm256_or_epi32(temp_mask1, temp_mask2);
+				__m256i mask = _mm256_or_si256(temp_mask1, temp_mask2);
 				//__m256i mask = temp_mask1;
 
 				__m256 densities = _mm256_maskload_ps(&app.sortedVertexDensities[l], mask);
