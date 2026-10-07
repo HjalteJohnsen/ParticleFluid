@@ -35,10 +35,12 @@ static void updateDensitiesSIMD(
 		for (int k = 0; k < 27; k++) {
 
 			int hash = app.cellData[particleIndex].hashes[k];
-			//int startIdx = app.startIdxs[hash];
-			//int endIdx = app.endIdxs[hash];
-			int startIdx = app.cellData[particleIndex].startIdxs[k] - 1;
-			int endIdx = app.cellData[particleIndex].endIdxs[k] + 1;
+			//int startIdx = 0;
+			//int endIdx = app.vertexCount;
+			int startIdx = app.startIdxs[hash];
+			int endIdx = app.endIdxs[hash];
+			//int startIdx = app.cellData[particleIndex].startIdxs[k] - 1;
+			//int endIdx = app.cellData[particleIndex].endIdxs[k] + 1;
 			
 			int acc = 0;
 
@@ -138,10 +140,12 @@ static void updateGradientVectorsSIMD(
 		for (int k = 0; k < 27; k++) {
 
 			int hash = app.cellData[particleIndex].hashes[k];
-			//int startIdx = app.startIdxs[hash];
-			//int endIdx = app.endIdxs[hash];
-			int startIdx = app.cellData[particleIndex].startIdxs[k] - 1;
-			int endIdx = app.cellData[particleIndex].endIdxs[k] + 1;
+			//int startIdx = 0;
+			//int endIdx = app.vertexCount;
+			int startIdx = app.startIdxs[hash];
+			int endIdx = app.endIdxs[hash];
+			//int startIdx = app.cellData[particleIndex].startIdxs[k] - 1;
+			//int endIdx = app.cellData[particleIndex].endIdxs[k] + 1;
 
 			//bool invalidIndices = (startIdx < 0 || startIdx > app.vertexCount || endIdx < 0 || endIdx >= app.vertexCount);
 
@@ -508,14 +512,18 @@ inline void multiThreadedParticleComputeSIMD(
 	thread_block();
 	thread_block();
 
-	for (int j = 0; j < app.vertexCount; j += app.SIMDFactor) {
-		__m256i vals = _mm256_add_epi32(_mm256_set1_epi32(j), app.SIMDindices);
-		if ((j + app.SIMDFactor) > app.vertexCount) {
-			__m256i mask = _mm256_cmpgt_epi32(_mm256_set1_epi32(app.vertexCount), vals);
-			_mm256_maskstore_epi32(&app.indices[j], mask, vals);
-		}
-		_mm256_store_si256(reinterpret_cast<__m256i*>(&app.indices[j]), vals);
+	for (int i = 0; i < app.vertexCount; i++){
+		app.indices[i] = i;
 	}
+
+	//for (int j = 0; j < app.vertexCount; j += app.SIMDFactor) {
+	//	__m256i vals = _mm256_add_epi32(_mm256_set1_epi32(j), app.SIMDindices);
+	//	if ((j + app.SIMDFactor) > app.vertexCount) {
+	//		__m256i mask = _mm256_cmpgt_epi32(_mm256_set1_epi32(app.vertexCount), vals);
+	//		_mm256_maskstore_epi32(&app.indices[j], mask, vals);
+	//	}
+	//	_mm256_store_si256(reinterpret_cast<__m256i*>(&app.indices[j]), vals);
+	//}
 
 	//thread_block();
 

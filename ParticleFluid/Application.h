@@ -24,8 +24,8 @@ struct Application {
 	static constexpr bool multithread = false;
 	static constexpr bool bezier = false;
 
-	int windowWidth = 1300;
-	int windowHeight = 1300;
+	int windowWidth = 3840;
+	int windowHeight = 2160;
 
 	// Not yet implemented
 	static constexpr bool windtunnel = false;
@@ -42,12 +42,12 @@ struct Application {
 
 
 	// Simulation settings
-	static constexpr Uint32 vertexCount = 10000;
+	static constexpr Uint32 vertexCount = 500;
 	
 	// Influence radius is directly related to the inverse of this value
-	static constexpr Uint64 gridDivisor = 60;
+	static constexpr Uint64 gridDivisor = 30;
 	
-	VelocityVector gravity = { 0.0000000f, -0.00000f, 0.0f };
+	VelocityVector gravity = { 0.0000000f, -0.00005f, 0.0f };
 	static constexpr float pressureMultiplierFactor = 0.000015f;
 
 	// Not yet implemented
@@ -55,7 +55,7 @@ struct Application {
 	
 	static constexpr float viscosityForceFactor = 0.1f;
 	static constexpr float interactionRadiusFactor = 0.12f;
-	static constexpr float interactionStrengthFactor = 30.00f;
+	static constexpr float interactionStrengthFactor = 90.00f;
 	static constexpr float collisionLossFactor = 0.9f;
 	static constexpr float epsilon = 0.01f;
 	static constexpr float deltaTime = 1.0f;
@@ -269,7 +269,7 @@ struct Application {
 		}
 
 		SDL_ClearError();
-		mWindow = SDL_CreateWindow("Application", windowWidth, windowHeight, (SDL_WINDOW_RESIZABLE));
+		mWindow = SDL_CreateWindow("Application", windowWidth, windowHeight, (SDL_WINDOW_FULLSCREEN));
 		if (mWindow == nullptr) {
 			SDL_Log("Window failed to initialize: %s", SDL_GetError());
 		}
@@ -753,7 +753,7 @@ struct Application {
 		Uint32 width = 0;
 		Uint32 height = 0;
 
-		if (!SDL_WaitAndAcquireGPUSwapchainTexture(
+		if (!SDL_AcquireGPUSwapchainTexture(
 			cmdBuf,
 			mWindow,
 			&swapchainTexture,

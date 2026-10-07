@@ -83,9 +83,9 @@ inline CellCoordSIMD computeCellCoordSIMDv2(
 
 	__m256 scale = _mm256_set1_ps(scaleV);
 
-	__m256i resultX = _mm256_cvttps_epi32(_mm256_fmadd_ps(xs, scale, scale));
-	__m256i resultY = _mm256_cvttps_epi32(_mm256_fmadd_ps(ys, scale, scale));
-	__m256i resultZ = _mm256_cvttps_epi32(_mm256_fmadd_ps(zs, scale, scale));
+	__m256i resultX = _mm256_cvtps_epi32(_mm256_fmadd_ps(xs, scale, scale));
+	__m256i resultY = _mm256_cvtps_epi32(_mm256_fmadd_ps(ys, scale, scale));
+	__m256i resultZ = _mm256_cvtps_epi32(_mm256_fmadd_ps(zs, scale, scale));
 
 	// Convert to integers in one shot
 	CellCoordSIMD res = { 0 };
