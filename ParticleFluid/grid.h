@@ -197,22 +197,22 @@ inline __m256i computeGridHashkeySIMD(
 	//__m256i zeros = _mm256_set1_epi32(0);
 
 	__m256i x = coords->x;
-	__m256i y = _mm256_mul_epi32(coords->y, divisorVector);
-	__m256i z = _mm256_mul_epi32(coords->z, squareDivisorVector);
+	__m256i y = _mm256_mullo_epi32(coords->y, divisorVector);
+	__m256i z = _mm256_mullo_epi32(coords->z, squareDivisorVector);
 
 	//__m256i primeOne = _mm256_set1_epi32(1);
 	//__m256i primeTwo = _mm256_set1_epi32(2);
 	//__m256i primeThree = _mm256_set1_epi32(7);
 
-	//__m256i x = _mm256_mul_epi32(coords->x, primeOne);
-	//__m256i y = _mm256_mul_epi32(coords->y, primeTwo);
-	//__m256i z = _mm256_mul_epi32(coords->z, primeThree);
+	//__m256i x = _mm256_mullo_epi32(coords->x, primeOne);
+	//__m256i y = _mm256_mullo_epi32(coords->y, primeTwo);
+	//__m256i z = _mm256_mullo_epi32(coords->z, primeThree);
 
 	__m256i res = _mm256_add_epi32(_mm256_add_epi32(x, y), z);
 
-	res = _mm256_abs_epi32(res);
-
 	//__m256i mask = _mm256_cmpgt_epi32(zeros, res);
+
+	//res = _mm256_abs_epi32(res);
 
 	return res;
 }
@@ -294,10 +294,10 @@ static inline void computeStartIdxs(
 	for (int i = i_start; i < i_end; i++) {
 		int hash = app->sortedHashValues[i];
 
-		[[unlikely]] if (hash < 0 || hash >= app->cellCount) {
-			//std::cout << "hi1" << std::endl;
-			continue;
-		}
+		//[[unlikely]] if (hash < 0 || hash >= app->cellCount) {
+		//	//std::cout << "hi1" << std::endl;
+		//	continue;
+		//}
 
 		[[unlikely]] if (i == 0) {
 			//std::cout << "hi2" << std::endl;
@@ -319,30 +319,40 @@ inline void computeStartIdxsv2(
 	int i_start = 0,
 	int i_end = 0
 ) {
-	if (!app->multithread) {
-		i_end = app->vertexCount;
-	}
-	// We want to recover affected particles from the hash
-	// Assume the array of hashes is sorted!
-	// Intuition: array mapping a hash value to an index i
-	// start at "i" in the sorted hash list until
-	// the hash value found at "i" is larger than the initial hash.
-	for (int i = i_start; i < i_end; i++) {
-		int hash = app->sortedHashValues[i];
+	__m256i i_end_v = _mm256_set1_epi32(i_end);
 
-		[[unlikely]] if (hash < 0 || hash >= app->cellCount) {
-			continue;
-		}
+	for (int i = i_start; i < i_end; i++) {
+
+		//[[unlikely]] if (hash < 0 || hash >= app->cellCount) {
+		//	//std::cout << "hi1" << std::endl;
+		//	continue;
+		//}
 
 		[[unlikely]] if (i == 0) {
-			app->startIdxs[hash] = i;
+			app->startIdxs[app->sortedHashValues[i]] = i;
 			continue;
 		}
 
-		int lastHash = app->sortedHashValues[i - 1];
+		//__m256i temp = _mm256_maskload_epi32();
+		__m256i hash = _mm256_set1_epi32(app->sortedHashValues[i]);
 
-		if (hash != lastHash) {
-			app->startIdxs[hash] = i;
+		__m256i particleIndices = _mm256_add_epi32(_mm256_set1_epi32(i), app->SIMDindices);
+
+		__m256i idxMask = _mm256_cmpgt_epi32(i_end_v, particleIndices);
+
+		__m256i hashMask = _mm256_cmpeq_epi32(_mm256_maskload_epi32(&app->sortedHashValues[i], idxMask), hash);
+
+		if (_mm256_movemask_ps(_mm256_castsi256_ps(hashMask)) == 0xFF) {
+			i += 7;
+			continue;
+		}
+		for (int j = 0; j < 8 && ((i + j) < i_end); j++) {
+			int hash = app->sortedHashValues[i + j];
+			int lastHash = app->sortedHashValues[i + j - 1];
+
+			if (hash != lastHash) {
+				app->startIdxs[hash] = i + j;
+			}
 		}
 	}
 }
@@ -356,9 +366,9 @@ static inline void computeEndIdxs(
 		//int hash = app->hashes[i].hash;
 		int hash = app->sortedHashValues[i];
 
-		[[unlikely]] if (hash < 0 || hash >= app->cellCount) {
-			continue;
-		}
+		//[[unlikely]] if (hash < 0 || hash >= app->cellCount) {
+		//	continue;
+		//}
 
 		[[unlikely]] if ((i == (app->vertexCount - 1)) ) {
 			app->endIdxs[hash] = i;
@@ -378,22 +388,39 @@ inline void computeEndIdxsv2(
 	int i_start = 0,
 	int i_end = 0
 ) {
-	for (int i = i_start; i < i_end; i++) {
-		int hash = app->sortedHashValues[i];
+	__m256i i_end_v = _mm256_set1_epi32(i_end);
 
-		[[unlikely]] if (hash < 0 || hash >= app->cellCount) {
-			continue;
-		}
+	for (int i = i_start; i < i_end; i++) {
+		//[[unlikely]] if (hash < 0 || hash >= app->cellCount) {
+		//	continue;
+		//}
 
 		[[unlikely]] if (i == (app->vertexCount - 1)) {
-			app->endIdxs[hash] = i;
+			app->endIdxs[app->sortedHashValues[i]] = i;
 			continue;
 		}
 
-		int nextHash = app->sortedHashValues[i + 1];
+		__m256i hash = _mm256_set1_epi32(app->sortedHashValues[i]);
 
-		if (hash != nextHash) {
-			app->endIdxs[hash] = i;
+		__m256i particleIndices = _mm256_add_epi32(_mm256_set1_epi32(i), app->SIMDindices);
+
+		__m256i idxMask = _mm256_cmpgt_epi32(i_end_v, particleIndices);
+
+		__m256i hashMask = _mm256_cmpeq_epi32(_mm256_maskload_epi32(&app->sortedHashValues[i], idxMask), hash);
+
+		if (_mm256_movemask_ps(_mm256_castsi256_ps(hashMask)) == 0xFF) {
+			i += 7;
+			continue;
+		}
+
+		for (int j = 0; j < 8 && ((i + j) < i_end - 2); j++) {
+			int hash = app->sortedHashValues[i + j];
+
+			int nextHash = app->sortedHashValues[i + j + 1];
+
+			if (hash != nextHash) {
+				app->endIdxs[hash] = i + j;
+			}
 		}
 	}
 }

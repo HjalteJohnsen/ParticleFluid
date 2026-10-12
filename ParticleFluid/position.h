@@ -78,8 +78,6 @@ static inline void prepareNeighborsSIMD(
 	const int& i_start,
 	const int& i_end
 ) {
-	const __m256i sequence = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
-
 	const float offsetVal = 3.0f;
 
 	for (int idx = i_start; idx < i_end; idx++) {
@@ -89,7 +87,7 @@ static inline void prepareNeighborsSIMD(
 
 		for (int i = 0; i < 27; i += app->SIMDFactor) {
 
-			__m256i SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(i), sequence);
+			__m256i SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(i), app->SIMDindices);
 			__m256i mask = _mm256_cmpgt_epi32(_mm256_set1_epi32(27), SIMDindices);
 
 			__m256 offsetXs = _mm256_add_ps(xs, _mm256_maskload_ps(&app->Xoffsets[i], mask));

@@ -204,7 +204,7 @@ int main(int argc, char* argv[]) {
 			// Run all the particle physics
 			if (app.multithread && app.SIMD) {
 				multiThreadedParticleComputeSIMD(
-					app,
+					&app,
 					[]() {threads.controllerDone.arrive_and_wait();}
 				);
 			}

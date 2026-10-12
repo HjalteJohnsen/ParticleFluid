@@ -48,6 +48,7 @@ public:
                         break;
                     }
                 }
+                __m256i i_end_v = _mm256_set1_epi32(app_ref->i_start[i]);
                 while (true) {
                     [[unlikely]] if (stop_.load()) {
                         (*controllerDoneRef).arrive_and_drop();
@@ -58,9 +59,21 @@ public:
 
                     predictPositionsSIMD(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    (*controllerDoneRef).arrive_and_wait();
+                    //(*controllerDoneRef).arrive_and_wait();
 
                     computeArrayOfHashesSIMDv2(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
+
+                    for (int j = app_ref->i_start[i]; j < app_ref->i_end[i]; j++) {
+                        app_ref->indices[j] = j;
+                    }
+
+                    //for (int j = app_ref->i_start[i]; j < app_ref->i_end[i]; j += app_ref->SIMDFactor){
+                    //    __m256i particleIndices = _mm256_add_epi32(_mm256_set1_epi32(j), app_ref->SIMDindices);
+
+                    //    __m256i idxMask = _mm256_cmpgt_epi32(i_end_v, particleIndices);
+
+                    //	_mm256_maskstore_epi32(&app_ref->indices[j], idxMask, particleIndices);
+                    //}
 
                     (*controllerDoneRef).arrive_and_wait();
 
@@ -77,9 +90,9 @@ public:
                     //    app_ref->hashes[j] = app_ref->sortedHashes[j];
                     //}
 
-                    (*controllerDoneRef).arrive_and_wait();
+                    //(*controllerDoneRef).arrive_and_wait();
 
-                    (*controllerDoneRef).arrive_and_wait();
+                    //(*controllerDoneRef).arrive_and_wait();
                     
                     updateAppStruct(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
@@ -95,19 +108,19 @@ public:
 
                     prepareNeighborsSIMD(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    (*controllerDoneRef).arrive_and_wait();
+                    //(*controllerDoneRef).arrive_and_wait();
 
                     updateDensitiesSIMD(*app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    (*controllerDoneRef).arrive_and_wait();
+                    //(*controllerDoneRef).arrive_and_wait();
 
                     updateGradientVectorsSIMD(*app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    (*controllerDoneRef).arrive_and_wait();
+                    //(*controllerDoneRef).arrive_and_wait();
 
                     updatePositionsSIMD(app_ref, *mouseWorld, *repelParticles, *attractParticles, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    (*controllerDoneRef).arrive_and_wait();
+                    //(*controllerDoneRef).arrive_and_wait();
                 }
             });
         }

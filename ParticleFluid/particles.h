@@ -23,9 +23,7 @@ static void updateDensitiesSIMD(
 	const int& i_start,
 	const int& i_end
 ) {
-	const __m256i sequence = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
-
-	for (int particleIndex = i_start; particleIndex < i_end; particleIndex++) {
+	for (int particleIndex = i_start; particleIndex <= i_end && particleIndex < app.vertexCount; particleIndex++) {
 		__m256 dRefAcc = _mm256_set1_ps(0.0f);
 
 		__m256 refXs = _mm256_set1_ps(app.sortedPredVerticesX[particleIndex]);
@@ -37,10 +35,10 @@ static void updateDensitiesSIMD(
 			int hash = app.cellData[particleIndex].hashes[k];
 			//int startIdx = 0;
 			//int endIdx = app.vertexCount;
-			int startIdx = app.startIdxs[hash];
-			int endIdx = app.endIdxs[hash];
-			//int startIdx = app.cellData[particleIndex].startIdxs[k] - 1;
-			//int endIdx = app.cellData[particleIndex].endIdxs[k] + 1;
+			//int startIdx = app.startIdxs[hash];
+			//int endIdx = app.endIdxs[hash];
+			int startIdx = app.cellData[particleIndex].startIdxs[k];
+			int endIdx = app.cellData[particleIndex].endIdxs[k];
 			
 			int acc = 0;
 
@@ -55,9 +53,9 @@ static void updateDensitiesSIMD(
 
 			__m256i endIndex = _mm256_set1_epi32(endIdx);
 
-			for (int l = startIdx + acc; l <= endIdx; l += app.SIMDFactor) {
+			for (int l = startIdx + acc; l <= endIdx && l < app.vertexCount; l += app.SIMDFactor) {
 				
-				__m256i particleIndices = _mm256_add_epi32(_mm256_set1_epi32(l), sequence);
+				__m256i particleIndices = _mm256_add_epi32(_mm256_set1_epi32(l), app.SIMDindices);
 
 				__m256i temp_mask1 = _mm256_cmpgt_epi32(endIndex, particleIndices);
 				__m256i temp_mask2 = _mm256_cmpeq_epi32(endIndex, particleIndices);
@@ -111,12 +109,10 @@ static void updateGradientVectorsSIMD(
 
 	const __m256 half = _mm256_set1_ps(0.5f);
 
-	const __m256i sequence = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
-
 	VelocityVectorsSIMD pAcc;
 	VelocityVectorsSIMD vAcc;
 
-	for (int particleIndex = i_start; particleIndex < i_end; particleIndex++) {
+	for (int particleIndex = i_start; particleIndex <= i_end && particleIndex < app.vertexCount; particleIndex++) {
 		pAcc.x = _mm256_set1_ps(0.0f);
 		pAcc.y = _mm256_set1_ps(0.0f);
 		pAcc.z = _mm256_set1_ps(0.0f);
@@ -142,10 +138,10 @@ static void updateGradientVectorsSIMD(
 			int hash = app.cellData[particleIndex].hashes[k];
 			//int startIdx = 0;
 			//int endIdx = app.vertexCount;
-			int startIdx = app.startIdxs[hash];
-			int endIdx = app.endIdxs[hash];
-			//int startIdx = app.cellData[particleIndex].startIdxs[k] - 1;
-			//int endIdx = app.cellData[particleIndex].endIdxs[k] + 1;
+			//int startIdx = app.startIdxs[hash];
+			//int endIdx = app.endIdxs[hash];
+			int startIdx = app.cellData[particleIndex].startIdxs[k];
+			int endIdx = app.cellData[particleIndex].endIdxs[k];
 
 			//bool invalidIndices = (startIdx < 0 || startIdx > app.vertexCount || endIdx < 0 || endIdx >= app.vertexCount);
 
@@ -158,8 +154,8 @@ static void updateGradientVectorsSIMD(
 
 			__m256i endIndex = _mm256_set1_epi32(endIdx);
 
-			for (int l = startIdx; l <= endIdx; l += app.SIMDFactor) {
-				__m256i particleIndices = _mm256_add_epi32(_mm256_set1_epi32(l), sequence);
+			for (int l = startIdx; l <= endIdx && l < app.vertexCount; l += app.SIMDFactor) {
+				__m256i particleIndices = _mm256_add_epi32(_mm256_set1_epi32(l), app.SIMDindices);
 
 				__m256i temp_mask1 = _mm256_cmpgt_epi32(endIndex, particleIndices);
 				__m256i temp_mask2 = _mm256_cmpeq_epi32(endIndex, particleIndices);
@@ -467,14 +463,18 @@ inline void singleThreadedParticleComputeSIMD(
 
 	computeArrayOfHashesSIMDv2(app, 0, app->vertexCount);
 
-	for (int i = 0; i < app->vertexCount; i += app->SIMDFactor) {
-		const __m256i sequence = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
-		const __m256i SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(i), sequence);
-
-		__m256i mask = _mm256_cmpgt_epi32(_mm256_set1_epi32(app->vertexCount), SIMDindices);
-
-		_mm256_maskstore_epi32(&app->indices[i], mask, SIMDindices);
+	for (int i = 0; i < app->vertexCount; i++){
+		app->indices[i] = i;
 	}
+
+	//for (int i = 0; i < app->vertexCount; i += app->SIMDFactor) {
+	//	const __m256i sequence = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
+	//	const __m256i SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(i), sequence);
+
+	//	__m256i mask = _mm256_cmpgt_epi32(_mm256_set1_epi32(app->vertexCount), SIMDindices);
+
+	//	_mm256_maskstore_epi32(&app->indices[i], mask, SIMDindices);
+	//}
 
 	std::sort(
 		//std::execution::par_unseq,
@@ -505,16 +505,16 @@ inline void singleThreadedParticleComputeSIMD(
 }
 
 inline void multiThreadedParticleComputeSIMD(
-	const Application& app,
+	Application* app,
 	void (*thread_block)()
 ) {
 	thread_block();
-	thread_block();
+	//thread_block();
 	thread_block();
 
-	for (int i = 0; i < app.vertexCount; i++){
-		app.indices[i] = i;
-	}
+	//for (int i = 0; i < app.vertexCount; i++){
+	//	app.indices[i] = i;
+	//}
 
 	//for (int j = 0; j < app.vertexCount; j += app.SIMDFactor) {
 	//	__m256i vals = _mm256_add_epi32(_mm256_set1_epi32(j), app.SIMDindices);
@@ -536,14 +536,14 @@ inline void multiThreadedParticleComputeSIMD(
 	//	app.hashes[j] = app.sortedHashes[j];
 	//}
 	
-	static const Application* app_ref = &app;
+	//static const Application* app_ref = &app;
 
 	std::sort(
 		std::execution::par_unseq,
-		app.indices,
-		app.indices + app.vertexCount,
-		[](const int& a, const int& b) {
-			return app_ref->hashValues[a] < app_ref->hashValues[b];
+		app->indices,
+		app->indices + app->vertexCount,
+		[app](const int& a, const int& b) {
+			return app->hashValues[a] < app->hashValues[b];
 		}
 	);
 
@@ -552,14 +552,14 @@ inline void multiThreadedParticleComputeSIMD(
 	//	app_ref->sortedHashValues[j] = app_ref->hashValues[app_ref->indices[j]];
 	//}
 
+	//thread_block();
+	//thread_block();
+	//thread_block();
+	//thread_block();
 	thread_block();
 	thread_block();
 	thread_block();
 	thread_block();
-	thread_block();
-	thread_block();
-	thread_block();
-	thread_block();
-	thread_block();
-	thread_block();
+	//thread_block();
+	//thread_block();
 }
