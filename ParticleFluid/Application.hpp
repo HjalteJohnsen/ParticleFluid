@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef APPLICATION_H
+
+#define APPLICATION_H
+
 #include <SDL3/SDL.h>
 #include <cmath>
 #include <thread>
@@ -7,10 +11,10 @@
 #include <string>
 #include <atomic>
 //#include <new>
-#include "structs.h"
+#include "structs.hpp"
 //#include "threading.h"
-#include "multithread.h"
-#include "multithreadNew.h"
+#include "multithread.hpp"
+#include "multithreadNew.hpp"
 
 
 struct Application {
@@ -21,11 +25,11 @@ struct Application {
 	static constexpr bool SIMD = true;
 	static constexpr int SIMDFactor = 8;
 	static constexpr bool debug = false;
-	static constexpr bool multithread = false;
+	static constexpr bool multithread = true;
 	static constexpr bool bezier = false;
 
-	int windowWidth = 3840;
-	int windowHeight = 2160;
+	int windowWidth = 1300;
+	int windowHeight = 1300;
 
 	// Not yet implemented
 	static constexpr bool windtunnel = false;
@@ -42,13 +46,13 @@ struct Application {
 
 
 	// Simulation settings
-	static constexpr Uint32 vertexCount = 500;
+	static constexpr Uint32 vertexCount = 100000;
 	
 	// Influence radius is directly related to the inverse of this value
-	static constexpr Uint64 gridDivisor = 30;
+	static constexpr Uint64 gridDivisor = 90;
 	
-	VelocityVector gravity = { 0.0000000f, -0.00005f, 0.0f };
-	static constexpr float pressureMultiplierFactor = 0.000015f;
+	VelocityVector gravity = { 0.0000000f, -0.00000f, 0.0f };
+	static constexpr float pressureMultiplierFactor = 0.00003f;
 
 	// Not yet implemented
 	static constexpr float nearPressureMultiplierFactor = 0.0001f;
@@ -56,10 +60,10 @@ struct Application {
 	static constexpr float viscosityForceFactor = 0.1f;
 	static constexpr float interactionRadiusFactor = 0.12f;
 	static constexpr float interactionStrengthFactor = 90.00f;
-	static constexpr float collisionLossFactor = 0.9f;
+	static constexpr float collisionLossFactor = 0.1f;
 	static constexpr float epsilon = 0.01f;
 	static constexpr float deltaTime = 1.0f;
-	static constexpr float predictionFactor = 3.0f;
+	static constexpr float predictionFactor = 0.1f;
 
 	// Target density parameters
 	// Some factor times the density of an isolated particle
@@ -269,7 +273,7 @@ struct Application {
 		}
 
 		SDL_ClearError();
-		mWindow = SDL_CreateWindow("Application", windowWidth, windowHeight, (SDL_WINDOW_FULLSCREEN));
+		mWindow = SDL_CreateWindow("Application", windowWidth, windowHeight, (SDL_WINDOW_RESIZABLE));
 		if (mWindow == nullptr) {
 			SDL_Log("Window failed to initialize: %s", SDL_GetError());
 		}
@@ -487,10 +491,23 @@ struct Application {
 		SDL_Quit();
 	};
 
+	void mapUploadBuffers(
+		SDL_GPUTransferBuffer* const* gpuUploadBuffers,
+		bool* cycleFlags,
+		size_t arrayCount,
+		void** mappedBuffers
+
+	) {
+		for (int i = 0; i < arrayCount; i++) {
+			mappedBuffers[i] = SDL_MapGPUTransferBuffer(GPUDevice, gpuUploadBuffers[i], cycleFlags[i]);
+		}
+	}
+
 	SDL_GPUFence* dataupload(
 		void* const* data,
 		SDL_GPUBuffer* const* gpuBuffers,
 		SDL_GPUTransferBuffer* const* gpuUploadBuffers,
+		void** mappedBuffers,
 		Uint32* offsets,
 		bool* cycleFlags,
 		size_t arrayCount,
@@ -501,15 +518,13 @@ struct Application {
 		if (cmd == nullptr) {
 			SDL_Log("GPU command buffer creation failed: %s", SDL_GetError());
 		}
-		
+
 		SDL_GPUCopyPass* copy;
 		copy = SDL_BeginGPUCopyPass(cmd);
 
-		
+
 		for (int i = 0; i < arrayCount; i++) {
-			void* mapped = SDL_MapGPUTransferBuffer(GPUDevice, gpuUploadBuffers[i], cycleFlags[i]);
-			SDL_memcpy(mapped, data[i], dataSizes[i]);
-			SDL_UnmapGPUTransferBuffer(GPUDevice, gpuUploadBuffers[i]);
+			SDL_memcpy(mappedBuffers[i], data[i], dataSizes[i]);
 
 			SDL_GPUTransferBufferLocation source{};
 			source.transfer_buffer = gpuUploadBuffers[i];
@@ -522,7 +537,7 @@ struct Application {
 
 			SDL_UploadToGPUBuffer(copy, &source, &destination, cycleFlags[i]);
 		}
-		
+
 		SDL_EndGPUCopyPass(copy);
 		SDL_GPUFence* fence = nullptr;
 		//fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
@@ -816,3 +831,5 @@ struct Application {
 		SDL_SubmitGPUCommandBuffer(cmdBuf);
 	}
 };
+
+#endif APPLICATION_H

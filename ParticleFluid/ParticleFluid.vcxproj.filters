@@ -18,42 +18,45 @@
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="physics.h">
+    <ClCompile Include="multithread.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="multithread.cpp">
+    <ClCompile Include="physics.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="structs.h">
+    <ClInclude Include="structs.hpp">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="Application.h">
+    <ClInclude Include="Application.hpp">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="grid.h">
+    <ClInclude Include="grid.hpp">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="particles.h">
+    <ClInclude Include="multithread.hpp">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="multithread.h">
+    <ClInclude Include="multithreadNew.hpp">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="multithreadNew.h">
-      <Filter>Source Files</Filter>
-    </ClInclude>
-    <ClInclude Include="position.h">
+    <ClInclude Include="position.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="gpuCompute.h">
+    <ClInclude Include="gpuCompute.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="threading.h">
+    <ClInclude Include="threading.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="lines.h">
+    <ClInclude Include="lines.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="particles.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="physics.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

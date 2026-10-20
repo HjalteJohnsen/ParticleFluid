@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef THREADING_H
+
+#define THREADING_H
+
 #include <condition_variable>
 #include <cstddef>
 #include <functional>
@@ -8,10 +12,10 @@
 #include <thread>
 #include <vector>
 #include <barrier>
-#include "Application.h"
-#include "particles.h"
-#include "physics.h"
-#include "position.h"
+#include "Application.hpp"
+#include "particles.hpp"
+#include "physics.hpp"
+#include "position.hpp"
 
 class Threading {
 public:
@@ -108,15 +112,15 @@ public:
 
                     prepareNeighborsSIMD(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    //(*controllerDoneRef).arrive_and_wait();
+                    (*controllerDoneRef).arrive_and_wait();
 
                     updateDensitiesSIMD(*app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    //(*controllerDoneRef).arrive_and_wait();
+                    (*controllerDoneRef).arrive_and_wait();
 
                     updateGradientVectorsSIMD(*app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    //(*controllerDoneRef).arrive_and_wait();
+                    (*controllerDoneRef).arrive_and_wait();
 
                     updatePositionsSIMD(app_ref, *mouseWorld, *repelParticles, *attractParticles, app_ref->i_start[i], app_ref->i_end[i]);
 
@@ -140,3 +144,5 @@ public:
     std::atomic<bool> stop_;
     std::vector<std::thread> threads_;
 };
+
+#endif THREADING_H

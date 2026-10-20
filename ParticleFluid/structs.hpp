@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef STRUCTS_H
+
+#define STRUCTS_H
+
 #include <cstdint>
 #include <immintrin.h>
 
@@ -88,3 +92,5 @@ struct SimParamsCPU {
 	float pressureMultiplier;
 	float epsilon;
 };
+
+#endif STRUCTS_H

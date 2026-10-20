@@ -1,7 +1,11 @@
 #pragma once
 
-#include "structs.h"
-#include "Application.h"
+#ifndef POSITION_H
+
+#define POSITION_H
+
+#include "structs.hpp"
+#include "Application.hpp"
 #include <stdexcept>
 
 
@@ -19,7 +23,7 @@ inline void clearNeighbors(
 	}
 }
 
-inline void prepareNeighbors(
+static inline void prepareNeighbors(
 	Application* app,
 	int idx
 ) {
@@ -45,7 +49,7 @@ inline void prepareNeighbors(
 	}
 }
 
-inline void prepareNeighborsNonSIMD(
+static inline void prepareNeighborsNonSIMD(
 	Application* app,
 	int idx
 ) {
@@ -122,7 +126,7 @@ static inline void prepareNeighborsSIMD(
 	}
 }
 
-inline void prepareNeighborsSIMDv2(
+static inline void prepareNeighborsSIMDv2(
 	Application* app,
 	int idx
 ) {
@@ -183,7 +187,7 @@ inline void prepareNeighborsSIMDv2(
 	}
 }
 
-inline void normalizeVelocity(
+static inline void normalizeVelocity(
 	const Application* app,
 	int idx
 ) {
@@ -195,7 +199,7 @@ inline void normalizeVelocity(
 	}
 }
 
-inline void checkBoundarySIMD(
+static inline void checkBoundarySIMD(
 	const Application* app,
 	int index,
 	float collisionLoss
@@ -220,7 +224,7 @@ inline void checkBoundarySIMD(
 	}
 }
 
-inline void posAdd(PositionVector* orig, PositionVector* add) {
+static inline void posAdd(PositionVector* orig, PositionVector* add) {
 	float x_int = abs((*orig).x + (*add).x);
 	float y_int = abs((*orig).y + (*add).y);
 	float z_int = abs((*orig).z + (*add).z);
@@ -242,7 +246,7 @@ inline void posAdd(PositionVector* orig, PositionVector* add) {
 	} else { orig->z = z_int; }
 }
 
-inline void posAddSIMD(Application* app, float* orig, float* add) {
+static inline void posAddSIMD(Application* app, float* orig, float* add) {
 	constexpr __m256 minVal = { -1.0f,-1.0f,-1.0f,-1.0f,-1.0f,-1.0f,-1.0f,-1.0f };
 	constexpr __m256 maxVal = { 1.0f,1.0f,1.0f,1.0f,1.0f,1.0f,1.0f,1.0f };
 
@@ -252,7 +256,7 @@ inline void posAddSIMD(Application* app, float* orig, float* add) {
 	_mm256_store_ps(orig, bottomClamp);
 }
 
-inline void posChange(PositionVector* pos, VelocityVector* velo) {
+static inline void posChange(PositionVector* pos, VelocityVector* velo) {
 	float x_int = (*pos).x + (*velo).Xvelocity;
 	if (x_int < -1) {
 		pos->x = -1;
@@ -283,7 +287,7 @@ inline void posChange(PositionVector* pos, VelocityVector* velo) {
 	} else { pos->z = z_int; }
 }
 
-inline void posChangeSIMD(
+static inline void posChangeSIMD(
 	const Application* app,
 	int index
 ) {
@@ -325,7 +329,7 @@ inline void posChangeSIMD(
 	}*/
 }
 
-inline void veloChange(Application* app, int index, VelocityVector* change) {
+static inline void veloChange(Application* app, int index, VelocityVector* change) {
 	//constexpr float predictionFactor = app->predictionFactor;
 	constexpr float windtunnel_accel = app->windtunnel_speed;
 	constexpr bool windtunnel = app->windtunnel;
@@ -394,7 +398,7 @@ inline void veloChange(Application* app, int index, VelocityVector* change) {
 	ref->Zvelocity += change->Zvelocity;
 }
 
-inline void veloChangeSIMD(
+static inline void veloChangeSIMD(
 	const Application* app,
 	int index,
 	const VelocityVector* change
@@ -462,7 +466,7 @@ inline void veloChangeSIMD(
 	//app->velocitiesZ[idx] += change->Zvelocity;
 }
 
-inline void mouseInteraction(
+static inline void mouseInteraction(
 	const Application* app,
 	int i,
 	const PositionVector& mouseWorld,
@@ -502,7 +506,7 @@ inline void mouseInteraction(
 	}
 }
 
-inline void predictPositions(Application* app, int i_start = 0, int i_end = 0) {
+static inline void predictPositions(Application* app, int i_start = 0, int i_end = 0) {
 	for (int i = i_start; i < i_end; i++) {
 		app->predVertices[i] = { 0.0f, 0.0f, 0.0f };
 		posAdd(&app->predVertices[i], &app->vertices[i]);
@@ -510,7 +514,7 @@ inline void predictPositions(Application* app, int i_start = 0, int i_end = 0) {
 	}
 }
 
-inline void predictPositionsSIMD(
+static inline void predictPositionsSIMD(
 	const Application* app,
 	const int& i_start = 0,
 	const int& i_end = 0
@@ -522,7 +526,7 @@ inline void predictPositionsSIMD(
 	}
 }
 
-inline void predictPositionsSIMDv2(
+static inline void predictPositionsSIMDv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -549,7 +553,7 @@ inline void predictPositionsSIMDv2(
 	}
 }
 
-inline void updatePositionsSIMD(
+static inline void updatePositionsSIMD(
 	const Application* app,
 	const PositionVector& mouseWorld,
 	bool repelParticles,
@@ -595,3 +599,5 @@ inline void updatePositionsSIMD(
 		posChangeSIMD(app, i);
 	}
 }
+
+#endif POSITION_H

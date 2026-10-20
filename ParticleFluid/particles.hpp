@@ -9,14 +9,14 @@
 #include <chrono>
 #include <assert.h>
 #include <cstdlib>
-#include "structs.h"
+#include "structs.hpp"
 //#include "threading.h"
-#include "physics.h"
-#include "Application.h"
-#include "grid.h"
+#include "physics.hpp"
+#include "Application.hpp"
+#include "grid.hpp"
 //#include "multithread.h"
-#include "multithreadNew.h"
-#include "position.h"
+#include "multithreadNew.hpp"
+#include "position.hpp"
 
 static void updateDensitiesSIMD(
 	const Application& app,
@@ -53,7 +53,7 @@ static void updateDensitiesSIMD(
 
 			__m256i endIndex = _mm256_set1_epi32(endIdx);
 
-			for (int l = startIdx + acc; l <= endIdx && l < app.vertexCount; l += app.SIMDFactor) {
+			for (int l = startIdx + acc; l <= endIdx; l += app.SIMDFactor) {
 				
 				__m256i particleIndices = _mm256_add_epi32(_mm256_set1_epi32(l), app.SIMDindices);
 
@@ -108,6 +108,8 @@ static void updateGradientVectorsSIMD(
 	const __m256 ones = _mm256_set1_ps(1.0f);
 
 	const __m256 half = _mm256_set1_ps(0.5f);
+
+	const float offsetVal = 3.0;
 
 	VelocityVectorsSIMD pAcc;
 	VelocityVectorsSIMD vAcc;
@@ -554,12 +556,12 @@ inline void multiThreadedParticleComputeSIMD(
 
 	//thread_block();
 	//thread_block();
-	//thread_block();
-	//thread_block();
 	thread_block();
 	thread_block();
 	thread_block();
 	thread_block();
-	//thread_block();
+	thread_block();
+	thread_block();
+	thread_block();
 	//thread_block();
 }

@@ -5,12 +5,12 @@
 #include <string>
 #include <thread>
 #include <array>
-#include "structs.h"
-#include "Application.h"
-#include "particles.h"
+#include "structs.hpp"
+#include "Application.hpp"
+#include "particles.hpp"
 #include <algorithm>
-#include "threading.h"
-#include "lines.h"
+#include "threading.hpp"
+#include "lines.hpp"
 
 
 static constexpr int num_ts = 3;
@@ -28,9 +28,6 @@ static std::array<float, num_ts> initTs() {
 }
 
 int main(int argc, char* argv[]) {
-
-
-	//auto ts = initTs();
 
 	static float mouseX = 0.0f;
 	static float mouseY = 0.0f;
@@ -102,7 +99,10 @@ int main(int argc, char* argv[]) {
 		sizeof(float) * app.vertexCount,
 		sizeof(float) * app.vertexCount 
 	};
+
+	void* mappedUploadBuffers[6];
 	
+	app.mapUploadBuffers(gpuUploadBuffers, cycle, 6, mappedUploadBuffers);
 	
 	static float* startPosX = nullptr;
 	static float* startPosY = nullptr;
@@ -269,7 +269,7 @@ int main(int argc, char* argv[]) {
 				//SDL_WaitForGPUFences(app.GPUDevice, true, &fence, 1);
 				//SDL_ReleaseGPUFence(app.GPUDevice, fence);
 
-				app.dataupload(data, gpuBuffers, gpuUploadBuffers, offsets, cycle, 6, dataSizes);
+				app.dataupload(data, gpuBuffers, gpuUploadBuffers, mappedUploadBuffers, offsets, cycle, 6, dataSizes);
 
 				app.render();
 			}
@@ -278,7 +278,7 @@ int main(int argc, char* argv[]) {
 			SDL_WaitForGPUFences(app.GPUDevice, true, &fence, 1);
 			SDL_ReleaseGPUFence(app.GPUDevice, fence);*/
 
-			app.dataupload(data, gpuBuffers, gpuUploadBuffers, offsets, cycle, 6, dataSizes);
+			app.dataupload(data, gpuBuffers, gpuUploadBuffers, mappedUploadBuffers, offsets, cycle, 6, dataSizes);
 		
 			app.render();
 		}

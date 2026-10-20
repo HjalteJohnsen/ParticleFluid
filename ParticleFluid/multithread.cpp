@@ -1,5 +1,5 @@
-#include "multithread.h"
-#include "Application.h"
+#include "multithread.hpp"
+#include "Application.hpp"
 #include <utility>
 
 ThreadPool::ThreadPool(std::size_t num_threads)

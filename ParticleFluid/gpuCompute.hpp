@@ -1,7 +1,7 @@
 #pragma once
 
 #include <SDL3/SDL.h>
-#include "structs.h"
+#include "structs.hpp"
 
 SDL_GPUBuffer* gpuPredVertexBuf = nullptr;
 SDL_GPUBuffer* gpuPropertiesBuf = nullptr;

@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef MULTITHREAD_H
+
+#define MULTITHREAD_H
+
 #include <condition_variable>
 #include <cstddef>
 #include <functional>
@@ -41,3 +45,5 @@ private:
     bool stop_ = false;
     std::atomic<std::size_t> unfinished_tasks_{ 0 };
 };
+
+#endif MULTITHREAD_H

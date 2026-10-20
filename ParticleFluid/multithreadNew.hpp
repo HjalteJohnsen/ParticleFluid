@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef MULTITHREADNEW_H
+
+#define MULTITHREADNEW_H
+
 #include <condition_variable>
 #include <cstddef>
 #include <functional>
@@ -292,3 +296,4 @@ private:
 //
 //    bool stop_ = false;
 //};
+#endif MULTITHREADNEW_H
