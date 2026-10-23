@@ -600,4 +600,4 @@ static inline void updatePositionsSIMD(
 	}
 }
 
-#endif POSITION_H
+#endif

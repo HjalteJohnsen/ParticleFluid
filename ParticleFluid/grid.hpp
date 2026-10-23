@@ -538,4 +538,4 @@ static inline bool isCellInBounds(Application* app, CellCoord* coords) {
 		&& coords->z >= 0 && coords->z < divisor;
 }
 
-#endif GRID_H
+#endif

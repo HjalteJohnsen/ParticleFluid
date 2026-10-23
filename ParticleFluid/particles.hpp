@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef PARTICLES_H
+
+#define PARTICLES_H
+
 #include <vector>
 #include <iostream>
 #include <fstream>
@@ -479,9 +483,9 @@ inline void singleThreadedParticleComputeSIMD(
 
 	updateAppStruct(app, 0, app->vertexCount);
 	
-	clearStartIdxs(app, 0, app->cellCount);
+	//clearStartIdxs(app, 0, app->cellCount);
 
-	clearEndIdxs(app, 0, app->cellCount);
+	//clearEndIdxs(app, 0, app->cellCount);
 
 	computeStartIdxs(app, 0, app->vertexCount);
 
@@ -524,3 +528,5 @@ inline void multiThreadedParticleComputeSIMD(
 	thread_block();
 	//thread_block();
 }
+
+#endif

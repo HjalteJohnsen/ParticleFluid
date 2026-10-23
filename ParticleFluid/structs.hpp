@@ -93,4 +93,4 @@ struct SimParamsCPU {
 	float epsilon;
 };
 
-#endif STRUCTS_H
+#endif

@@ -46,10 +46,10 @@ struct Application {
 
 
 	// Simulation settings
-	static constexpr Uint32 vertexCount = 20000;
+	static constexpr Uint32 vertexCount = 100000;
 	
 	// Influence radius is directly related to the inverse of this value
-	static constexpr Uint64 gridDivisor = 100;
+	static constexpr Uint64 gridDivisor = 90;
 	
 	VelocityVector gravity = { 0.0000000f, -0.00000f, 0.0f };
 	static constexpr float pressureMultiplierFactor = 0.00002f;
@@ -121,8 +121,8 @@ struct Application {
 	alignas (32) int YCellOffsets[32]{ 0 };
 	alignas (32) int ZCellOffsets[32]{ 0 };
 
-	//int32_t thread_divisor = 10;
-	int32_t thread_divisor = static_cast<int32_t>((std::thread::hardware_concurrency() * 2) / 3);
+	int32_t thread_divisor = 9;
+	//int32_t thread_divisor = static_cast<int32_t>((std::thread::hardware_concurrency() * 2) / 3);
 	//ThreadPoolNEW pool2;
 	ThreadPoolNEW pool2 = ThreadPoolNEW(thread_divisor);
 	ThreadPool pool;

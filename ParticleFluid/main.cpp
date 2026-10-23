@@ -86,9 +86,9 @@ int main(int argc, char* argv[]) {
 		app.velocityZUpload
 	};
 
-	static bool cycle[6] = { false, false, false, false, false, false };
+	//static bool cycle[6] = { false, false, false, false, false, false };
 
-	//static bool cycle[6] = { true, true, true, true, true, true };
+	static bool cycle[6] = { true, true, true, true, true, true };
 
 	static Uint32 offsets[6] = { 0, 0, 0, 0, 0, 0 };
 
