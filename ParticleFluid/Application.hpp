@@ -46,22 +46,22 @@ struct Application {
 
 
 	// Simulation settings
-	static constexpr Uint32 vertexCount = 100000;
+	static constexpr Uint32 vertexCount = 20000;
 	
 	// Influence radius is directly related to the inverse of this value
-	static constexpr Uint64 gridDivisor = 90;
+	static constexpr Uint64 gridDivisor = 100;
 	
 	VelocityVector gravity = { 0.0000000f, -0.00000f, 0.0f };
-	static constexpr float pressureMultiplierFactor = 0.00003f;
+	static constexpr float pressureMultiplierFactor = 0.00002f;
 
 	// Not yet implemented
 	static constexpr float nearPressureMultiplierFactor = 0.0001f;
 	
-	static constexpr float viscosityForceFactor = 0.1f;
+	static constexpr float viscosityForceFactor = 1.0f;
 	static constexpr float interactionRadiusFactor = 0.12f;
-	static constexpr float interactionStrengthFactor = 90.00f;
-	static constexpr float collisionLossFactor = 0.1f;
-	static constexpr float epsilon = 0.01f;
+	static constexpr float interactionStrengthFactor = 20.00f;
+	static constexpr float collisionLossFactor = 0.7f;
+	static constexpr float epsilon = 0.1f;
 	static constexpr float deltaTime = 1.0f;
 	static constexpr float predictionFactor = 0.1f;
 
@@ -69,7 +69,7 @@ struct Application {
 	// Some factor times the density of an isolated particle
 	// Using "densitySmoothing" function
 	static constexpr float distance = 0.0f;
-	static constexpr float localParticleCount = 1.0f;
+	static constexpr float localParticleCount = 0.0f;
 
 
 
@@ -121,6 +121,7 @@ struct Application {
 	alignas (32) int YCellOffsets[32]{ 0 };
 	alignas (32) int ZCellOffsets[32]{ 0 };
 
+	//int32_t thread_divisor = 10;
 	int32_t thread_divisor = static_cast<int32_t>((std::thread::hardware_concurrency() * 2) / 3);
 	//ThreadPoolNEW pool2;
 	ThreadPoolNEW pool2 = ThreadPoolNEW(thread_divisor);
@@ -505,10 +506,9 @@ struct Application {
 
 	SDL_GPUFence* dataupload(
 		void* const* data,
-		SDL_GPUBuffer* const* gpuBuffers,
-		SDL_GPUTransferBuffer* const* gpuUploadBuffers,
 		void** mappedBuffers,
-		Uint32* offsets,
+		SDL_GPUTransferBufferLocation* sources,
+		SDL_GPUBufferRegion* destinations,
 		bool* cycleFlags,
 		size_t arrayCount,
 		Uint32* dataSizes
@@ -519,30 +519,17 @@ struct Application {
 			SDL_Log("GPU command buffer creation failed: %s", SDL_GetError());
 		}
 
-		SDL_GPUCopyPass* copy;
-		copy = SDL_BeginGPUCopyPass(cmd);
-
+		SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
 
 		for (int i = 0; i < arrayCount; i++) {
 			SDL_memcpy(mappedBuffers[i], data[i], dataSizes[i]);
 
-			SDL_GPUTransferBufferLocation source{};
-			source.transfer_buffer = gpuUploadBuffers[i];
-			source.offset = offsets[i];
-
-			SDL_GPUBufferRegion destination{};
-			destination.buffer = gpuBuffers[i];
-			destination.offset = offsets[i];
-			destination.size = dataSizes[i];
-
-			SDL_UploadToGPUBuffer(copy, &source, &destination, cycleFlags[i]);
+			SDL_UploadToGPUBuffer(copy, &sources[i], &destinations[i], cycleFlags[i]);
 		}
 
 		SDL_EndGPUCopyPass(copy);
-		SDL_GPUFence* fence = nullptr;
-		//fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
 		SDL_SubmitGPUCommandBuffer(cmd);
-		return fence;
+		return nullptr;
 	}
 
 	SDL_GPUShader* vertex_shader() {
@@ -627,7 +614,6 @@ struct Application {
 		size_t arrayCount,
 		const char** names
 	) {
-
 		for (int i = 0; i < arrayCount; i++) {
 			SDL_ClearError();
 			SDL_GPUBufferCreateInfo gpuBufInfo;
@@ -644,7 +630,6 @@ struct Application {
 		}
 	}
 
-	//const SDL_GPUTextureFormat depthFormat = SDL_GPU_TEXTUREFORMAT_D24_UNORM_S8_UINT;
 	SDL_GPUGraphicsPipeline* createRenderPipeline() {
 		SDL_GPUVertexBufferDescription bufferDescs[6] = {};
 		bufferDescs[0].slot = 0;
@@ -726,7 +711,7 @@ struct Application {
 		pipelineInfo.target_info.has_depth_stencil_target = false;
 
 		pipelineInfo.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
-		pipelineInfo.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+		pipelineInfo.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_BACK;
 		pipelineInfo.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
 
 		SDL_GPUGraphicsPipeline* result =
@@ -759,27 +744,26 @@ struct Application {
 	}
 
 	void render() {
-		SDL_ClearError();
+		//SDL_ClearError();
 		SDL_GPUCommandBuffer* cmdBuf = SDL_AcquireGPUCommandBuffer(GPUDevice);
-		if (cmdBuf == nullptr) {
-			SDL_Log("GPU command buffer creation failed: %s", SDL_GetError());
-		}
+
+		//if (cmdBuf == nullptr) {
+		//	SDL_Log("GPU command buffer creation failed: %s", SDL_GetError());
+		//}
+
 		SDL_GPUTexture* swapchainTexture = nullptr;
 		Uint32 width = 0;
 		Uint32 height = 0;
 
-		if (!SDL_AcquireGPUSwapchainTexture(
-			cmdBuf,
-			mWindow,
-			&swapchainTexture,
-			&width,
-			&height)) {
+		bool swpChainTst = SDL_AcquireGPUSwapchainTexture(cmdBuf, mWindow, &swapchainTexture, &width, &height);
+
+		[[unlikely]] if (!swpChainTst) {
 			SDL_Log("Failed to acquire swapchain texture: %s", SDL_GetError());
 			SDL_SubmitGPUCommandBuffer(cmdBuf);
 			return;
 		}
 
-		if (swapchainTexture == nullptr) {
+		[[unlikely]] if (swapchainTexture == nullptr) {
 			SDL_SubmitGPUCommandBuffer(cmdBuf);
 			return;
 		}
@@ -797,11 +781,15 @@ struct Application {
 			nullptr
 		);
 
-		if (renderPipeline == nullptr) {
+		[[unlikely]] if (renderPipeline == nullptr) {
 			return;
 		}
 
 		SDL_BindGPUGraphicsPipeline(pass, renderPipeline);
+
+		//pool2.enqueue([this, pass]() {
+		//	SDL_BindGPUGraphicsPipeline(pass, renderPipeline);
+		//	}, 0);
 
 		SDL_GPUBufferBinding bindings[6] = {};
 
@@ -828,8 +816,9 @@ struct Application {
 		SDL_DrawGPUPrimitives(pass, vertexCount, 1, 0, 0);
 
 		SDL_EndGPURenderPass(pass);
+
 		SDL_SubmitGPUCommandBuffer(cmdBuf);
 	}
 };
 
-#endif APPLICATION_H
+#endif

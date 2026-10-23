@@ -599,3 +599,48 @@ VelocityVector calculateViscositySIMD(
 	return { xGradient, yGradient, zGradient };
 }
 
+
+//struct ListNode {
+//    int val;
+//    ListNode *next;
+//    ListNode() : val(0), next(nullptr) {}
+//    ListNode(int x) : val(x), next(nullptr) {}
+//    ListNode(int x, ListNode *next) : val(x), next(next) {}
+//};
+// 
+//class Solution {
+//public:
+//	ListNode* addTwoNumbers(ListNode* l1, ListNode* l2) {
+//		return helper(l1, l2, 0);
+//	}
+//
+//	ListNode* helper(ListNode* l1, ListNode* l2, int carry) {
+//		static ListNode* res;
+//
+//		if (l1->next == nullptr && l2->next == nullptr && carry == 1) {
+//			res = &ListNode(1);
+//			return res;
+//		}
+//
+//		int res_val = l1->val + l2->val + carry;
+//		int mod_10 = res_val % 10;
+//		int local_carry = res_val == mod_10 ? 0 : 1;
+//
+//		if (l1->next == nullptr && l2->next == nullptr) {
+//			res = &ListNode(mod_10);
+//			return res;
+//		}
+//		if (l1->next == nullptr && l2->next != nullptr) {
+//			res = &ListNode(mod_10, helper(&ListNode(), l2->next, local_carry));
+//			return res;
+//		}
+//		if (l1->next != nullptr && l2->next == nullptr) {
+//			res = &ListNode(mod_10, helper(l1->next, &ListNode(), local_carry));
+//			return res;
+//		}
+//		if (l1->next != nullptr && l2->next != nullptr) {
+//			res = &ListNode(mod_10, helper(l1->next, l2->next, local_carry));
+//			return res;
+//		}
+//	}
+//};

@@ -25,4 +25,5 @@ Async render dispatch thread from simulation loop.
 
 Thoroughly test the entire implementation
 
-Implement coordinate sorting to eliminate the need for hashing.
+Implement coordinate sorting to eliminate the need for hashing. (Experimental idea)
+

@@ -326,7 +326,10 @@ static inline VelocityVectorsSIMD calculatePressureForceSIMDv3(
 ) {
 	__m256 influences = densitySmoothingDerivativeSIMDv2(app, dst);
 
-	__m256 finalFactor = _mm256_mul_ps(_mm256_mul_ps(pressureAvg, influences), app.masses);
+	// This is correct, but masses are all 1 atm.
+	//__m256 finalFactor = _mm256_mul_ps(_mm256_mul_ps(pressureAvg, influences), app.masses);
+
+	__m256 finalFactor = _mm256_mul_ps(pressureAvg, influences);
 
 	__m256 rcpDensity = _mm256_rcp_ps(densities);
 

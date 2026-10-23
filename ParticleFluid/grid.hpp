@@ -502,9 +502,9 @@ static void computeArrayOfHashesSIMDv2(
 		__m256i SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(i), sequence);
 		__m256i mask = _mm256_cmpgt_epi32(_mm256_set1_epi32(i_end), SIMDindices);
 
-		__m256 xs = _mm256_maskload_ps(&app->predVerticesX[i], mask);
-		__m256 ys = _mm256_maskload_ps(&app->predVerticesY[i], mask);
-		__m256 zs = _mm256_maskload_ps(&app->predVerticesZ[i], mask);
+		__m256 xs = _mm256_maskload_ps(&app->verticesX[i], mask);
+		__m256 ys = _mm256_maskload_ps(&app->verticesY[i], mask);
+		__m256 zs = _mm256_maskload_ps(&app->verticesZ[i], mask);
 
 		xs = _mm256_add_ps(_mm256_set1_ps(offsetVal), xs);
 		ys = _mm256_add_ps(_mm256_set1_ps(offsetVal), ys);
