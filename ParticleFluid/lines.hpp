@@ -1,6 +1,6 @@
 #pragma once
 
-inline float computeIntersectionScalar(
+float computeIntersectionScalar(
 	float startPosX, float startPosY, float startPosZ,
 	float endPosX, float endPosY, float endPosZ,
 	float startVeloX, float startVeloY, float startVeloZ,
@@ -37,7 +37,7 @@ inline float computeIntersectionScalar(
 	return s;
 }
 
-inline float bezierFormula(
+float bezierFormula(
 	float p_0Val,
 	float p_1Val,
 	float p_2Val,

@@ -22,7 +22,7 @@
 #include "multithreadNew.hpp"
 #include "position.hpp"
 
-static inline void updateDensitiesSIMD(
+void updateDensitiesSIMD(
 	const Application& app,
 	const int& i_start,
 	const int& i_end
@@ -88,7 +88,7 @@ static inline void updateDensitiesSIMD(
 	}
 }
 
-static inline void updateGradientVectorsSIMD(
+void updateGradientVectorsSIMD(
 	const Application& app,
 	const int i_start,
 	const int i_end
@@ -99,8 +99,8 @@ static inline void updateGradientVectorsSIMD(
 
 	const float offsetVal = 3.0;
 
-	VelocityVectorsSIMD pAcc;
-	VelocityVectorsSIMD vAcc;
+	thread_local VelocityVectorsSIMD pAcc;
+	thread_local VelocityVectorsSIMD vAcc;
 
 	for (int particleIndex = i_start; particleIndex <= i_end && particleIndex < app.vertexCount; particleIndex++) {
 		pAcc.x = _mm256_set1_ps(0.0f);
@@ -259,7 +259,7 @@ static inline void updateGradientVectorsSIMD(
 	//}
 }
 
-inline void updateAppStruct(
+void updateAppStruct(
 	const Application* app,
 	const int& i_start,
 	const int& i_end
@@ -282,7 +282,7 @@ inline void updateAppStruct(
 	}
 }
 
-inline void singleThreadedParticleCompute(
+void singleThreadedParticleCompute(
 	Application* app,
 	PositionVector& mouseWorld,
 	bool repelParticles,
@@ -337,7 +337,7 @@ inline void singleThreadedParticleCompute(
 }
 
 
-inline void multiThreadedParticleCompute(
+void multiThreadedParticleCompute(
 	Application* app,
 	PositionVector& mouseWorld,
 	bool repelParticles,
@@ -438,7 +438,7 @@ inline void multiThreadedParticleCompute(
 	updatePositionsSIMD(app, mouseWorld, repelParticles, attractParticles, 0, app->vertexCount);
 }
 
-inline void singleThreadedParticleComputeSIMD(
+void singleThreadedParticleComputeSIMD(
 	Application* app,
 	PositionVector& mouseWorld,
 	bool& repelParticles,
@@ -500,7 +500,7 @@ inline void singleThreadedParticleComputeSIMD(
 	updatePositionsSIMD(app, mouseWorld, repelParticles, attractParticles, 0, app->vertexCount);
 }
 
-inline void multiThreadedParticleComputeSIMD(
+void multiThreadedParticleComputeSIMD(
 	Application* app,
 	void (*thread_block)()
 ) {

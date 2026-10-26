@@ -296,4 +296,4 @@ private:
 //
 //    bool stop_ = false;
 //};
-#endif MULTITHREADNEW_H
+#endif
