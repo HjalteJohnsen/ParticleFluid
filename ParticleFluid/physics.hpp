@@ -13,7 +13,7 @@
 //#include <vector>
 //#include <assert.h>
 
-__m256 precise_rsqrt_ps(
+static inline __m256 precise_rsqrt_ps(
 	const __m256& x
 ) {
 	__m256 approx = _mm256_rsqrt_ps(x); // 1-cycle throughput on Haswell!
@@ -33,7 +33,7 @@ static constexpr float densitySmoothing(
 	return (influenceRadius - distance) * (influenceRadius - distance) / densityVolume;
 }
 
-__m256 densitySmoothingSIMD(
+static inline __m256 densitySmoothingSIMD(
 	const Application& app,
 	const __m256& distance
 ) {
@@ -48,7 +48,7 @@ __m256 densitySmoothingSIMD(
 	return _mm256_div_ps(diffSq, densityVolume);
 }
 
-__m256 densitySmoothingSIMDv2(
+static inline __m256 densitySmoothingSIMDv2(
 	const Application& app,
 	const __m256& distanceSq
 ) {
@@ -59,7 +59,7 @@ __m256 densitySmoothingSIMDv2(
 	return _mm256_div_ps(diffSq, app.densityVolumeSqVec);
 }
 
-__m256 densitySmoothingSIMDv3(
+static inline __m256 densitySmoothingSIMDv3(
 	const Application& app,
 	const __m256& distanceSq
 ) {
@@ -83,7 +83,7 @@ static constexpr float densitySmoothingDerivative(
 	return app.scale * (distance - influenceRadius);
 }
 
-__m256 densitySmoothingDerivativeSIMD(
+static inline __m256 densitySmoothingDerivativeSIMD(
 	const Application& app,
 	const __m256& distances
 ) {
@@ -93,7 +93,7 @@ __m256 densitySmoothingDerivativeSIMD(
 	return _mm256_mul_ps(scale, _mm256_sub_ps(distances, influenceRadius));
 }
 
-__m256 densitySmoothingDerivativeSIMDv2(
+static inline __m256 densitySmoothingDerivativeSIMDv2(
 	const Application& app,
 	const __m256& distances
 ) {
@@ -101,7 +101,7 @@ __m256 densitySmoothingDerivativeSIMDv2(
 	return _mm256_mul_ps(app.scaleVec, _mm256_sub_ps(distances, _mm256_set1_ps(influenceRadius)));
 }
 
-__m256 densitySmoothingDerivativeSIMDv3(
+static inline __m256 densitySmoothingDerivativeSIMDv3(
 	const Application& app,
 	const __m256& distancesSq
 ) {
@@ -120,7 +120,7 @@ static constexpr float viscositySmoothing(
 	return value * value * value / viscosityVolume;
 }
 
-__m256 viscositySmoothingSIMD(
+static inline __m256 viscositySmoothingSIMD(
 	const Application& app,
 	const __m256& distances
 ) {
@@ -130,7 +130,7 @@ __m256 viscositySmoothingSIMD(
 	return _mm256_div_ps(_mm256_mul_ps(_mm256_mul_ps(value, value), value), app.viscosityVolumeVec);
 }
 
-__m256 viscositySmoothingSIMDv2(
+static inline __m256 viscositySmoothingSIMDv2(
 	const Application& app,
 	const __m256& distancesSq
 ) {
@@ -139,7 +139,7 @@ __m256 viscositySmoothingSIMDv2(
 	return _mm256_div_ps(_mm256_mul_ps(_mm256_mul_ps(value, value), value), app.viscosityVolumeVec);
 }
 
-__m256 viscositySmoothingSIMDv3(
+static inline __m256 viscositySmoothingSIMDv3(
 	const Application& app,
 	const __m256& distancesSq
 ) {
@@ -188,7 +188,7 @@ VelocityVector calculateViscosity(
 	int idx
 );
 
-VelocityVector calculateDensityGradient(int index, PositionVector* vertex, Application* app, float divisor, float influenceRadius, HashEntry* hashes, int* startIdxs) {
+static inline VelocityVector calculateDensityGradient(int index, PositionVector* vertex, Application* app, float divisor, float influenceRadius, HashEntry* hashes, int* startIdxs) {
 	if (app->debug) {
 		std::cout << "Computing density gradient:" << std::endl;
 	}
@@ -209,7 +209,7 @@ VelocityVector calculateDensityGradient(int index, PositionVector* vertex, Appli
 	return { (deltaX / stepSize), (deltaY / stepSize) , 0.0f };
 }
 
-float hsum_256_ps(
+static inline float hsum_256_ps(
 	const __m256& v
 ) {
 	// Extract high 128-bit lane and add to low 128-bit lane
@@ -243,7 +243,7 @@ VelocityVector calculateViscositySIMD(
 	int idx
 );
 
-__m256 calculateDensitySIMDv2(
+static inline __m256 calculateDensitySIMDv2(
 	const Application& app,
 	const __m256& dst,
 	const __m256& cmpMask,
@@ -260,7 +260,7 @@ __m256 calculateDensitySIMDv2(
 	return _mm256_blendv_ps(zeros, intRes, cmpMask);
 }
 
-__m256 calculateDensitySIMDv3(
+static inline __m256 calculateDensitySIMDv3(
 	const Application& app,
 	const __m256& dstSq,
 	const __m256& masterMask,
@@ -274,7 +274,7 @@ __m256 calculateDensitySIMDv3(
 	return _mm256_blendv_ps(zeros, densities, masterMask);
 }
 
-__m256 calculateDensitySIMDv4(
+static inline __m256 calculateDensitySIMDv4(
 	const Application& app,
 	const __m256& dstSq,
 	const __m256& masterMask,
@@ -288,7 +288,7 @@ __m256 calculateDensitySIMDv4(
 	return _mm256_blendv_ps(zeros, densities, masterMask);
 }
 
-VelocityVectorsSIMD calculatePressureForceSIMDv2(
+static inline VelocityVectorsSIMD calculatePressureForceSIMDv2(
 	const Application& app,
 	const __m256& pressureAvg,
 	const __m256& densities,
@@ -314,7 +314,7 @@ VelocityVectorsSIMD calculatePressureForceSIMDv2(
 	return { xGradientsSkipped, yGradientsSkipped, zGradientsSkipped };
 }
 
-VelocityVectorsSIMD calculatePressureForceSIMDv3(
+static inline VelocityVectorsSIMD calculatePressureForceSIMDv3(
 	const Application& app,
 	const __m256 pressureAvg,
 	const __m256 densities,
@@ -344,7 +344,7 @@ VelocityVectorsSIMD calculatePressureForceSIMDv3(
 	return { xGradientsSkipped, yGradientsSkipped, zGradientsSkipped };
 }
 
-VelocityVectorsSIMD calculateViscositySIMDv2(
+static inline VelocityVectorsSIMD calculateViscositySIMDv2(
 	const Application& app,
 	const __m256& dst,
 	const __m256& masterMask,
@@ -370,7 +370,7 @@ VelocityVectorsSIMD calculateViscositySIMDv2(
 	return { xGradientsSkipped, yGradientsSkipped, zGradientsSkipped };
 }
 
-VelocityVectorsSIMD calculateViscositySIMDv3(
+static inline VelocityVectorsSIMD calculateViscositySIMDv3(
 	const Application& app,
 	const __m256& dst,
 	const __m256& masterMask,

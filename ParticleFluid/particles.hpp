@@ -22,7 +22,7 @@
 #include "multithreadNew.hpp"
 #include "position.hpp"
 
-void updateDensitiesSIMD(
+static inline void updateDensitiesSIMD(
 	const Application& app,
 	const int& i_start,
 	const int& i_end
@@ -88,7 +88,7 @@ void updateDensitiesSIMD(
 	}
 }
 
-void updateGradientVectorsSIMD(
+static inline void updateGradientVectorsSIMD(
 	const Application& app,
 	const int i_start,
 	const int i_end
@@ -99,8 +99,8 @@ void updateGradientVectorsSIMD(
 
 	const float offsetVal = 3.0;
 
-	thread_local VelocityVectorsSIMD pAcc;
-	thread_local VelocityVectorsSIMD vAcc;
+	VelocityVectorsSIMD pAcc;
+	VelocityVectorsSIMD vAcc;
 
 	for (int particleIndex = i_start; particleIndex <= i_end && particleIndex < app.vertexCount; particleIndex++) {
 		pAcc.x = _mm256_set1_ps(0.0f);
@@ -259,7 +259,7 @@ void updateGradientVectorsSIMD(
 	//}
 }
 
-void updateAppStruct(
+inline void updateAppStruct(
 	const Application* app,
 	const int& i_start,
 	const int& i_end
@@ -282,7 +282,7 @@ void updateAppStruct(
 	}
 }
 
-void singleThreadedParticleCompute(
+inline void singleThreadedParticleCompute(
 	Application* app,
 	PositionVector& mouseWorld,
 	bool repelParticles,
@@ -337,7 +337,7 @@ void singleThreadedParticleCompute(
 }
 
 
-void multiThreadedParticleCompute(
+inline void multiThreadedParticleCompute(
 	Application* app,
 	PositionVector& mouseWorld,
 	bool repelParticles,
@@ -438,7 +438,7 @@ void multiThreadedParticleCompute(
 	updatePositionsSIMD(app, mouseWorld, repelParticles, attractParticles, 0, app->vertexCount);
 }
 
-void singleThreadedParticleComputeSIMD(
+inline void singleThreadedParticleComputeSIMD(
 	Application* app,
 	PositionVector& mouseWorld,
 	bool& repelParticles,
@@ -500,7 +500,7 @@ void singleThreadedParticleComputeSIMD(
 	updatePositionsSIMD(app, mouseWorld, repelParticles, attractParticles, 0, app->vertexCount);
 }
 
-void multiThreadedParticleComputeSIMD(
+inline void multiThreadedParticleComputeSIMD(
 	Application* app,
 	void (*thread_block)()
 ) {

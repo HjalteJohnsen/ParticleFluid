@@ -4,11 +4,11 @@
 
 #define THREADING_H
 
-//#include <condition_variable>
-//#include <cstddef>
-//#include <functional>
-//#include <mutex>
-//#include <queue>
+#include <condition_variable>
+#include <cstddef>
+#include <functional>
+#include <mutex>
+#include <queue>
 #include <thread>
 #include <vector>
 #include <barrier>
@@ -47,26 +47,14 @@ public:
                 attractParticles,
                 i
             ] {
-              	//sched_setaffinity(i);
-	  	while (true) {
+                while (true) {
                     if (app_ref->run) {
                         break;
                     }
                 }
+                __m256i i_end_v = _mm256_set1_epi32(app_ref->i_end[i]);
                 while (true) {
-                    simStep(app_ref, i, mouseWorld, repelParticles, attractParticles, controllerDoneRef);
-		}
-            });
-        }
-    }
-	
-    void simStep(Application* app_ref, int i, PositionVector* mouseWorld, bool* repelParticles, bool* attractParticles, std::barrier<>* controllerDoneRef){
-    		    
-                    thread_local __m256i i_end_v = _mm256_set1_epi32(app_ref->i_end[i]);
-		    thread_local __m256i SIMDindices;
-		    thread_local __m256i mask;
-	    	    
-		    [[unlikely]] if (this->stop_.load()) {
+                    [[unlikely]] if (stop_.load()) {
                         (*controllerDoneRef).arrive_and_drop();
                         return;
                     }
@@ -79,12 +67,12 @@ public:
 
                     computeArrayOfHashesSIMDv2(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    for (thread_local int j = app_ref->i_start[i]; j < app_ref->i_end[i]; j += app_ref->SIMDFactor) {
-                        SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(j), app_ref->SIMDindices);
+                    for (int j = app_ref->i_start[i]; j < app_ref->i_end[i]; j += app_ref->SIMDFactor) {
+                    	const __m256i SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(j), app_ref->SIMDindices);
 
-                        __m256i mask = _mm256_cmpgt_epi32(i_end_v, SIMDindices);
+                    	__m256i mask = _mm256_cmpgt_epi32(i_end_v, SIMDindices);
 
-                        _mm256_maskstore_epi32(&app_ref->indices[j], mask, SIMDindices);
+                    	_mm256_maskstore_epi32(&app_ref->indices[j], mask, SIMDindices);
                     }
 
                     (*controllerDoneRef).arrive_and_wait();
@@ -94,11 +82,11 @@ public:
                     //(*controllerDoneRef).arrive_and_wait();
 
                     //(*controllerDoneRef).arrive_and_wait();
-
+                    
                     updateAppStruct(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
                     //(*controllerDoneRef).arrive_and_wait();
-
+                    
                     computeStartIdxs(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
                     //(*controllerDoneRef).arrive_and_wait();
@@ -122,14 +110,17 @@ public:
                     updatePositionsSIMD(app_ref, *mouseWorld, *repelParticles, *attractParticles, app_ref->i_start[i], app_ref->i_end[i]);
 
                     //(*controllerDoneRef).arrive_and_wait();
-
+                }
+            });
+        }
     }
+
     ~Threading()
     {
         for (auto& thread : threads_) {
-            //if (thread.joinable()) {
+            if (thread.joinable()) {
                 thread.join();
-            //}
+            }
         }
     }
 

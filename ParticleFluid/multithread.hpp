@@ -46,4 +46,4 @@ private:
     std::atomic<std::size_t> unfinished_tasks_{ 0 };
 };
 
-#endif
+#endif MULTITHREAD_H
