@@ -9,7 +9,7 @@
 #include <stdexcept>
 
 
-inline void clearNeighbors(
+void clearNeighbors(
 	Application* app,
 	int idx
 ) {
@@ -23,7 +23,7 @@ inline void clearNeighbors(
 	}
 }
 
-static inline void prepareNeighbors(
+void prepareNeighbors(
 	Application* app,
 	int idx
 ) {
@@ -49,7 +49,7 @@ static inline void prepareNeighbors(
 	}
 }
 
-static inline void prepareNeighborsNonSIMD(
+void prepareNeighborsNonSIMD(
 	Application* app,
 	int idx
 ) {
@@ -77,12 +77,14 @@ static inline void prepareNeighborsNonSIMD(
 	}
 }
 
-static inline void prepareNeighborsSIMD(
+void prepareNeighborsSIMD(
 	Application* app,
 	const int& i_start,
 	const int& i_end
 ) {
 	const float offsetVal = 3.0f;
+
+	alignas (32) int hashes[app->SIMDFactor];	
 
 	for (int idx = i_start; idx < i_end; idx++) {
 		__m256 xs = _mm256_set1_ps(offsetVal + app->sortedPredVerticesX[idx]);
@@ -104,8 +106,6 @@ static inline void prepareNeighborsSIMD(
 
 			//__m256i neighborHash = _mm256_blend_epi32(rawNeighborHash, _mm256_cvtps_epi32(app->zeros), );
 
-			alignas (32) int hashes[app->SIMDFactor];
-
 			_mm256_maskstore_epi32(hashes, mask, rawNeighborHash);
 		
 			for (int j = 0; j < app->SIMDFactor && (i + j) < 27; j++) {
@@ -113,10 +113,10 @@ static inline void prepareNeighborsSIMD(
 				//std::cout << "Hi" << std::endl;
 				//std::cout << app->startIdxs[hashes[j]] << std::endl;
 				//std::cout << app->endIdxs[hashes[j]] << std::endl << std::endl;
-				if (hashes[j] < 0) {
-					std::cout << "Negative Hash " << hashes[j] << std::endl;
-					throw "Computed hash was negative!";
-				}
+				//if (hashes[j] < 0) {
+				//	std::cout << "Negative Hash " << hashes[j] << std::endl;
+				//	throw "Computed hash was negative!";
+				//}
 
 				app->cellData[idx].hashes[i + j] = hashes[j];
 				app->cellData[idx].startIdxs[i + j] = app->startIdxs[hashes[j]];
@@ -126,7 +126,7 @@ static inline void prepareNeighborsSIMD(
 	}
 }
 
-static inline void prepareNeighborsSIMDv2(
+void prepareNeighborsSIMDv2(
 	Application* app,
 	int idx
 ) {
@@ -134,6 +134,8 @@ static inline void prepareNeighborsSIMDv2(
 	__m256i ys = _mm256_set1_epi32(app->sortedCellCoordY[idx]);
 	__m256i zs = _mm256_set1_epi32(app->sortedCellCoordZ[idx]);
 	
+	alignas (32) int hashes[app->SIMDFactor];		
+
 	for (int i = 0; i <= 27; i += app->SIMDFactor) {
 		__m256i SIMDindices = _mm256_setr_epi32(i, i + 1, i + 2, i + 3, i + 4, i + 5, i + 6, i + 7);
 		__m256i mask = _mm256_cmpgt_epi32(_mm256_set1_epi32(27), SIMDindices);
@@ -155,7 +157,7 @@ static inline void prepareNeighborsSIMDv2(
 
 		__m256i rawNeighborHash = computeGridHashkeySIMD(app, &cellCoords);
 
-		alignas (32) int hashes[app->SIMDFactor];
+		//alignas (32) int hashes[app->SIMDFactor];
 		//alignas (32) float offsets[app->SIMDFactor];
 		_mm256_maskstore_epi32(hashes, mask, rawNeighborHash);
 		_mm256_maskstore_epi32(&app->cellData[idx].hashes[i], mask, rawNeighborHash);
@@ -187,7 +189,7 @@ static inline void prepareNeighborsSIMDv2(
 	}
 }
 
-static inline void normalizeVelocity(
+void normalizeVelocity(
 	const Application* app,
 	int idx
 ) {
@@ -199,7 +201,7 @@ static inline void normalizeVelocity(
 	}
 }
 
-static inline void checkBoundarySIMD(
+void checkBoundarySIMD(
 	const Application* app,
 	int index,
 	float collisionLoss
@@ -224,7 +226,7 @@ static inline void checkBoundarySIMD(
 	}
 }
 
-static inline void posAdd(PositionVector* orig, PositionVector* add) {
+void posAdd(PositionVector* orig, PositionVector* add) {
 	float x_int = abs((*orig).x + (*add).x);
 	float y_int = abs((*orig).y + (*add).y);
 	float z_int = abs((*orig).z + (*add).z);
@@ -246,7 +248,7 @@ static inline void posAdd(PositionVector* orig, PositionVector* add) {
 	} else { orig->z = z_int; }
 }
 
-static inline void posAddSIMD(Application* app, float* orig, float* add) {
+void posAddSIMD(Application* app, float* orig, float* add) {
 	constexpr __m256 minVal = { -1.0f,-1.0f,-1.0f,-1.0f,-1.0f,-1.0f,-1.0f,-1.0f };
 	constexpr __m256 maxVal = { 1.0f,1.0f,1.0f,1.0f,1.0f,1.0f,1.0f,1.0f };
 
@@ -256,7 +258,7 @@ static inline void posAddSIMD(Application* app, float* orig, float* add) {
 	_mm256_store_ps(orig, bottomClamp);
 }
 
-static inline void posChange(PositionVector* pos, VelocityVector* velo) {
+void posChange(PositionVector* pos, VelocityVector* velo) {
 	float x_int = (*pos).x + (*velo).Xvelocity;
 	if (x_int < -1) {
 		pos->x = -1;
@@ -287,7 +289,7 @@ static inline void posChange(PositionVector* pos, VelocityVector* velo) {
 	} else { pos->z = z_int; }
 }
 
-static inline void posChangeSIMD(
+void posChangeSIMD(
 	const Application* app,
 	int index
 ) {
@@ -329,7 +331,7 @@ static inline void posChangeSIMD(
 	}*/
 }
 
-static inline void veloChange(Application* app, int index, VelocityVector* change) {
+void veloChange(Application* app, int index, VelocityVector* change) {
 	//constexpr float predictionFactor = app->predictionFactor;
 	constexpr float windtunnel_accel = app->windtunnel_speed;
 	constexpr bool windtunnel = app->windtunnel;
@@ -398,7 +400,7 @@ static inline void veloChange(Application* app, int index, VelocityVector* chang
 	ref->Zvelocity += change->Zvelocity;
 }
 
-static inline void veloChangeSIMD(
+void veloChangeSIMD(
 	const Application* app,
 	int index,
 	const VelocityVector* change
@@ -466,7 +468,7 @@ static inline void veloChangeSIMD(
 	//app->velocitiesZ[idx] += change->Zvelocity;
 }
 
-static inline void mouseInteraction(
+void mouseInteraction(
 	const Application* app,
 	int i,
 	const PositionVector& mouseWorld,
@@ -506,7 +508,7 @@ static inline void mouseInteraction(
 	}
 }
 
-static inline void predictPositions(Application* app, int i_start = 0, int i_end = 0) {
+void predictPositions(Application* app, int i_start = 0, int i_end = 0) {
 	for (int i = i_start; i < i_end; i++) {
 		app->predVertices[i] = { 0.0f, 0.0f, 0.0f };
 		posAdd(&app->predVertices[i], &app->vertices[i]);
@@ -514,7 +516,7 @@ static inline void predictPositions(Application* app, int i_start = 0, int i_end
 	}
 }
 
-static inline void predictPositionsSIMD(
+void predictPositionsSIMD(
 	const Application* app,
 	const int& i_start = 0,
 	const int& i_end = 0
@@ -526,7 +528,7 @@ static inline void predictPositionsSIMD(
 	}
 }
 
-static inline void predictPositionsSIMDv2(
+void predictPositionsSIMDv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -553,7 +555,7 @@ static inline void predictPositionsSIMDv2(
 	}
 }
 
-static inline void updatePositionsSIMD(
+void updatePositionsSIMD(
 	const Application* app,
 	const PositionVector& mouseWorld,
 	bool repelParticles,

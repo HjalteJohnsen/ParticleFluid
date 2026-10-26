@@ -13,7 +13,7 @@
 #include "structs.hpp"
 #include "Application.hpp"
 
-static float clamp(float value, float minValue, float maxValue) {
+float clamp(float value, float minValue, float maxValue) {
 	if (value < minValue) {
 		return minValue;
 	}
@@ -25,7 +25,7 @@ static float clamp(float value, float minValue, float maxValue) {
 	return value;
 }
 
-static CellCoord computeCellCoord(const Application* app, const PositionVector& coords) {
+CellCoord computeCellCoord(const Application* app, const PositionVector& coords) {
 	// Cache the runtime divisor
 	const float gridDivisorF = static_cast<float>(app->gridDivisor);
 	const float scale = gridDivisorF * 0.5f;
@@ -41,7 +41,7 @@ static CellCoord computeCellCoord(const Application* app, const PositionVector& 
 }
 
 
-static CellCoord computeCellCoordSIMD(
+CellCoord computeCellCoordSIMD(
 	const Application* app,
 	int index
 ) {
@@ -62,7 +62,7 @@ static CellCoord computeCellCoordSIMD(
 	return res;
 }
 
-static CellCoordSIMD computeCellCoordSIMDv2(
+CellCoordSIMD computeCellCoordSIMDv2(
 	const Application* app,
 	__m256 xs,
 	__m256 ys,
@@ -103,7 +103,7 @@ static CellCoordSIMD computeCellCoordSIMDv2(
 
 
 
-static CellCoord computeCellCoordSIMDv3(Application* app, int index) {
+CellCoord computeCellCoordSIMDv3(Application* app, int index) {
 	constexpr uint32_t gridDivisor = static_cast<uint32_t>(app->gridDivisor);
 
 	constexpr float scale = static_cast<float>(gridDivisor) / 2.0f;
@@ -119,7 +119,7 @@ static CellCoord computeCellCoordSIMDv3(Application* app, int index) {
 	return res;
 }
 
-static void computeCellCoordSIMDv4(Application* app, int index) {
+void computeCellCoordSIMDv4(Application* app, int index) {
 	static constexpr uint32_t gridDivisor = static_cast<uint32_t>(app->gridDivisor);
 
 	static constexpr float scale = static_cast<float>(gridDivisor) / 2.0f;
@@ -129,7 +129,7 @@ static void computeCellCoordSIMDv4(Application* app, int index) {
 	app->cellCoordZ[index] = static_cast<int>((app->sortedPredVerticesZ[index] + 1.0f) * scale);
 }
 
-static void computeCellCoordSIMDv5(
+void computeCellCoordSIMDv5(
 	Application* app,
 	int i_start,
 	int i_end
@@ -160,7 +160,7 @@ static void computeCellCoordSIMDv5(
 
 // Known bug: quickly run into overflow with int datatype.
 // Needs vulkan extension to have shader side support.
-static int computeGridHashkey(
+int computeGridHashkey(
 	const Application* app,
 	CellCoord* coords
 ) {
@@ -180,7 +180,7 @@ static int computeGridHashkey(
 	return coords->x + coords->y * gridDivisor + coords->z * gridDivisor * gridDivisor;
 }
 
-static __m256i computeGridHashkeySIMD(
+__m256i computeGridHashkeySIMD(
 	const Application* app,
 	CellCoordSIMD* coords
 ) {
@@ -210,7 +210,7 @@ static __m256i computeGridHashkeySIMD(
 	return res;
 }
 
-static void computeGridHashkeySIMDv2(
+void computeGridHashkeySIMDv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -233,7 +233,7 @@ static void computeGridHashkeySIMDv2(
 	}
 }
 
-static inline void clearStartIdxs(
+void clearStartIdxs(
 	Application* app,
 	int cellStart = 0,
 	int cellEnd = 0
@@ -243,7 +243,7 @@ static inline void clearStartIdxs(
 	}
 }
 
-static inline void clearEndIdxs(
+void clearEndIdxs(
 	Application* app,
 	int cellStart = 0,
 	int cellEnd = 0
@@ -253,7 +253,7 @@ static inline void clearEndIdxs(
 	}
 }
 
-static inline void clearStartIdxsSIMD(
+void clearStartIdxsSIMD(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0,
@@ -262,11 +262,11 @@ static inline void clearStartIdxsSIMD(
 ) {
 	for (int i = cellStart; i < cellEnd; i++) {
 		__m256i init = _mm256_set_epi32(-1, -1, -1, -1, -1, -1, -1, -1);
-		_mm256_storeu_epi32(&app->startIdxs[i * 8], init);
+		//_mm256_storeu_epi32(&app->startIdxs[i * 8], init);
 	}
 }
 
-static inline void clearEndIdxsSIMD(
+void clearEndIdxsSIMD(
 	Application* app,
 	const int& i_start = 0,
 	const int& i_end = 0,
@@ -275,11 +275,11 @@ static inline void clearEndIdxsSIMD(
 ) {
 	for (int i = cellStart; i < cellEnd; i++) {
 		__m256i init = _mm256_set_epi32(-1, -1, -1, -1, -1, -1, -1, -1);
-		_mm256_storeu_epi32(&app->startIdxs[i * 8], init);
+		//_mm256_storeu_epi32(&app->startIdxs[i * 8], init);
 	}
 }
 
-static void computeStartIdxs(
+void computeStartIdxs(
 	Application* app,
 	int i_start,
 	int i_end
@@ -307,7 +307,7 @@ static void computeStartIdxs(
 	}
 }
 
-static void computeStartIdxsv2(
+void computeStartIdxsv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -350,7 +350,7 @@ static void computeStartIdxsv2(
 	}
 }
 
-static void computeEndIdxs(
+void computeEndIdxs(
 	const Application* app,
 	const int& i_start = 0,
 	const int& i_end = 0
@@ -376,7 +376,7 @@ static void computeEndIdxs(
 	}
 }
 
-static void computeEndIdxsv2(
+void computeEndIdxsv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -418,7 +418,7 @@ static void computeEndIdxsv2(
 	}
 }
 
-static void computeStartIdxsSIMD(
+void computeStartIdxsSIMD(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0,
@@ -460,14 +460,11 @@ static void computeStartIdxsSIMD(
 	}
 }
 
-static void computeArrayOfHashes(
+void computeArrayOfHashes(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
 ) {
-	if (!app->multithread) {
-		i_end = app->vertexCount;
-	}
 	for (int i = i_start; i < i_end; i++) {
 		CellCoord coords = computeCellCoord(app, app->predVertices[i]);
 		app->hashes[i].hash = computeGridHashkey(app, &coords);
@@ -475,7 +472,7 @@ static void computeArrayOfHashes(
 	}
 }
 
-static inline void computeArrayOfHashesSIMD(
+void computeArrayOfHashesSIMD(
 	const Application* app,
 	const int& i_start = 0,
 	const int& i_end = 0
@@ -489,7 +486,7 @@ static inline void computeArrayOfHashesSIMD(
 	}
 }
 
-static void computeArrayOfHashesSIMDv2(
+void computeArrayOfHashesSIMDv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -531,7 +528,7 @@ static void computeArrayOfHashesSIMDv2(
 }
 
 
-static inline bool isCellInBounds(Application* app, CellCoord* coords) {
+bool isCellInBounds(Application* app, CellCoord* coords) {
 	int divisor = app->gridDivisor;
 	return coords->x >= 0 && coords->x < divisor
 		&& coords->y >= 0 && coords->y < divisor

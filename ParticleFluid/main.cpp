@@ -1,4 +1,4 @@
-//#pragma once
+
 #include <SDL3/SDL.h>
 #include <iostream>
 #include <fstream>
@@ -6,6 +6,7 @@
 #include <thread>
 #include <array>
 #include <future>
+#include <unistd.h>
 #include "structs.hpp"
 #include "Application.hpp"
 #include "particles.hpp"
@@ -86,9 +87,9 @@ int main(int argc, char* argv[]) {
 		app.velocityZUpload
 	};
 
-	//static bool cycle[6] = { false, false, false, false, false, false };
+	static bool cycle[6] = { false, false, false, false, false, false };
 
-	static bool cycle[6] = { true, true, true, true, true, true };
+	//static bool cycle[6] = { true, true, true, true, true, true };
 
 	static Uint32 offsets[6] = { 0, 0, 0, 0, 0, 0 };
 
@@ -292,40 +293,43 @@ int main(int argc, char* argv[]) {
 	// Capture framerate
 	app.pool2.enqueue([]() {
 			while (app.run) {
-				if ((SDL_GetTicks() - lastFpsTime) >= 1000) {
+				//if ((SDL_GetTicks() - lastFpsTime) >= 1000) {
+					sleep(1);
 					title = "App - FPS " + std::to_string(app.fps);
 					app.fps = 0;
 					lastFpsTime += (SDL_GetTicks() - lastFpsTime);
-				}
+				//}
 			}
 		}
 	, 0);
 	
 	while (app.run) {
-		auto a1 = std::async(std::launch::async, &Application::dataupload, &app, data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
-		//app.dataupload(data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
+		//auto a1 = std::async(std::launch::async, &Application::dataupload, &app, data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
+		app.dataupload(data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
 		
 		while (SDL_PollEvent(&event)) {
-			[[unlikely]] if (event.type == SDL_EVENT_QUIT) {
+			if (event.type == SDL_EVENT_QUIT) {
 				app.run = false;
 				threads.stop_.store(true);
 				threads.controllerDone.arrive_and_drop();
 				goto app_termination;
 			}
-			[[unlikely]] if (event.type == SDL_EVENT_KEY_DOWN) {
+			if (event.type == SDL_EVENT_KEY_DOWN) {
 
 			}
-		}
+			if (event.type == SDL_EVENT_WINDOW_RESIZED) {
+				SDL_GetWindowSize(app.mWindow, &windowWidth, &windowHeight);
+				app.windowHeight = windowHeight;
+				app.windowWidth = windowWidth;
+			}
+			if (event.type == SDL_EVENT_MOUSE_MOTION) {
+				mouseButtons = SDL_GetMouseState(&mouseX, &mouseY);		
+				mouseWorld.x = ((mouseX - windowWidth / 2.0f) / windowWidth) * 2.0f;
+				mouseWorld.y = ((mouseY - windowHeight / 2.0f) / windowHeight) * -2.0f;
+				mouseWorld.z = 0.0f;
+			}
+		}		
 
-		SDL_GetWindowSize(app.mWindow, &windowWidth, &windowHeight);
-		mouseButtons = SDL_GetMouseState(&mouseX, &mouseY);
-		
-		app.windowHeight = windowHeight;
-		app.windowWidth = windowWidth;
-
-		mouseWorld.x = ((mouseX - windowWidth / 2.0f) / windowWidth) * 2.0f;
-		mouseWorld.y = ((mouseY - windowHeight / 2.0f) / windowHeight) * -2.0f;
-		mouseWorld.z = 0.0f;
 
 		repelParticles = (mouseButtons & SDL_BUTTON_LMASK) != 0;
 		attractParticles = (mouseButtons & SDL_BUTTON_RMASK) != 0;
@@ -336,7 +340,6 @@ int main(int argc, char* argv[]) {
 
 		app.ticks++;
 		app.fps++;
-		//exit(0);
 	}
 
 	app_termination:
@@ -361,7 +364,7 @@ int main(int argc, char* argv[]) {
 		delete[] endVeloY;
 		delete[] endVeloZ;
 	}
-	//threads.~Threading();
+	threads.~Threading();
 	//app.~Application();
 	return 0;
 }

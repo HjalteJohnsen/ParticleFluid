@@ -6,9 +6,9 @@
 
 #include <SDL3/SDL.h>
 #include <cmath>
-#include <thread>
+//#include <thread>
 #include <iostream>
-#include <string>
+//#include <string>
 #include <atomic>
 //#include <new>
 #include "structs.hpp"
@@ -46,12 +46,12 @@ struct Application {
 
 
 	// Simulation settings
-	static constexpr Uint32 vertexCount = 100000;
+	static constexpr Uint32 vertexCount = 5000;
 	
 	// Influence radius is directly related to the inverse of this value
 	static constexpr Uint64 gridDivisor = 90;
 	
-	VelocityVector gravity = { 0.0000000f, -0.00000f, 0.0f };
+	VelocityVector gravity = { 0.0000000f, -0.00001f, 0.0f };
 	static constexpr float pressureMultiplierFactor = 0.00002f;
 
 	// Not yet implemented
@@ -110,7 +110,7 @@ struct Application {
 	const __m256 masses = _mm256_set1_ps(1.0f);
 	const __m256 twos = _mm256_set1_ps(2.0f);
 	const __m256 epsilonVec = _mm256_set1_ps(epsilon);
-	const __m256 dirbase = _mm256_set1_ps(0.00001f);
+	const __m256 dirbase = _mm256_set1_ps(0.0000001f);
 
 	static constexpr float stepSize = (2.0f / gridDivisor);
 	alignas (32) float Xoffsets[32]{ 0.0f };
@@ -121,7 +121,7 @@ struct Application {
 	alignas (32) int YCellOffsets[32]{ 0 };
 	alignas (32) int ZCellOffsets[32]{ 0 };
 
-	int32_t thread_divisor = 9;
+	int32_t thread_divisor = 10;
 	//int32_t thread_divisor = static_cast<int32_t>((std::thread::hardware_concurrency() * 2) / 3);
 	//ThreadPoolNEW pool2;
 	ThreadPoolNEW pool2 = ThreadPoolNEW(thread_divisor);
