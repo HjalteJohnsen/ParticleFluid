@@ -46,13 +46,13 @@ struct Application {
 
 
 	// Simulation settings
-	static constexpr Uint32 vertexCount = 5000;
+	static constexpr Uint32 vertexCount = 10000;
 	
 	// Influence radius is directly related to the inverse of this value
 	static constexpr Uint64 gridDivisor = 90;
 	
 	VelocityVector gravity = { 0.0000000f, -0.00001f, 0.0f };
-	static constexpr float pressureMultiplierFactor = 0.00002f;
+	static constexpr float pressureMultiplierFactor = 0.0000002f;
 
 	// Not yet implemented
 	static constexpr float nearPressureMultiplierFactor = 0.0001f;

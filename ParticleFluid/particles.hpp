@@ -70,15 +70,15 @@ void updateDensitiesSIMD(
 				__m256 densities = calculateDensitySIMDv4(app, dstSquared, cmpMask, app.zeros, app.masses);
 			
 				// SIMD impl
-				//_mm256_maskstore_ps(&app.sortedVertexDensities[l], mask, _mm256_add_ps(_mm256_maskload_ps(&app.sortedVertexDensities[l], mask), densities));
+				_mm256_maskstore_ps(&app.sortedVertexDensities[l], _mm256_cvtps_epi32(cmpMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedVertexDensities[l], _mm256_cvtps_epi32(cmpMask)), densities));
 				//acc++;
 
-				dRefAcc = _mm256_add_ps(dRefAcc, densities);
+				//dRefAcc = _mm256_add_ps(dRefAcc, densities);
 			}
 		}
 
 		// Scalar impl
-		app.sortedVertexDensities[particleIndex] = hsum_256_ps(dRefAcc);
+		//app.sortedVertexDensities[particleIndex] = hsum_256_ps(dRefAcc);
 		//std::cout << hsum_256_ps(dRefAcc) << std::endl;
 	}
 	//exit(0);
@@ -150,9 +150,14 @@ void updateGradientVectorsSIMD(
 				__m256i temp_mask1 = _mm256_cmpgt_epi32(endIndex, particleIndices);
 				__m256i temp_mask2 = _mm256_cmpeq_epi32(endIndex, particleIndices);
 
-				__m256i mask = _mm256_or_si256(temp_mask1, temp_mask2);
-				//__m256i mask = temp_mask1;
+				__m256i notSameParticle = _mm256_cmpeq_epi32(indices, particleIndices);
+				unsigned bitmask = _mm256_movemask_epi8(notSameParticle);
+				bitmask = ~bitmask;
+				notSameParticle = ~notSameParticle; //reinterpret_cast<__m256i>(bitmask);
 
+				__m256i mask = _mm256_and_si256(_mm256_or_si256(temp_mask1, temp_mask2), notSameParticle);
+				//__m256i mask = temp_mask1;
+				
 				__m256 densities = _mm256_maskload_ps(&app.sortedVertexDensities[l], mask);
 
 				__m256 xs = _mm256_maskload_ps(&app.sortedPredVerticesX[l], mask);
@@ -169,6 +174,13 @@ void updateGradientVectorsSIMD(
 
 				__m256 dstSquared = _mm256_add_ps(_mm256_add_ps(deltaSquaredXs, deltaSquaredYs), deltaSquaredZs);
 
+				__m256 dstSkip = _mm256_cmp_ps(dstSquared, app.influenceRadiusSqVec, 1);
+				__m256 densitySkip = _mm256_cmp_ps(app.epsilonVec, densities, _CMP_LT_OQ);
+
+				// Apply skips
+				__m256 masterMask = _mm256_and_ps(_mm256_and_ps(dstSkip, densitySkip), _mm256_cvtepi32_ps(mask));
+				//__m256 masterMask = _mm256_and_ps(dstSkip, notSameParticle);
+				
 				__m256 rsqrt = _mm256_rsqrt_ps(dstSquared);
 
 				__m256 dst = _mm256_mul_ps(dstSquared, rsqrt);
@@ -184,18 +196,10 @@ void updateGradientVectorsSIMD(
 				__m256 dirYs = _mm256_blendv_ps(rawDivY, app.dirbase, zeroDstSkip);
 				__m256 dirZs = _mm256_blendv_ps(rawDivZ, app.dirbase, zeroDstSkip);
 
-				__m256 pressuresB = _mm256_maskload_ps(&app.sortedVertexPressures[l], mask);
+				__m256 pressuresB = _mm256_maskload_ps(&app.sortedVertexPressures[l], _mm256_cvtps_epi32(masterMask));
 
 				__m256 pressureSum = _mm256_add_ps(pressuresA, pressuresB);
 				__m256 pressureAvg = _mm256_mul_ps(pressureSum, half);
-
-				__m256 notSameParticle = _mm256_cmp_ps(_mm256_cvtepi32_ps(indices), _mm256_cvtepi32_ps(particleIndices), _CMP_NEQ_OQ);
-				__m256 dstSkip = _mm256_cmp_ps(dstSquared, app.influenceRadiusSqVec, 1);
-				__m256 densitySkip = _mm256_cmp_ps(app.epsilonVec, densities, _CMP_LT_OQ);
-
-				// Apply skips
-				__m256 masterMask = _mm256_and_ps(_mm256_and_ps(dstSkip, densitySkip), notSameParticle);
-				//__m256 masterMask = _mm256_and_ps(dstSkip, notSameParticle);
 
 				VelocityVectorsSIMD pRes = calculatePressureForceSIMDv3(
 					app,
@@ -208,17 +212,17 @@ void updateGradientVectorsSIMD(
 					masterMask
 				);
 
-				//_mm256_maskstore_ps(&app->sortedPressureX[l], mask, _mm256_add_ps(_mm256_maskload_ps(&app->sortedPressureX[l], mask), pRes.x));
-				//_mm256_maskstore_ps(&app->sortedPressureY[l], mask, _mm256_add_ps(_mm256_maskload_ps(&app->sortedPressureY[l], mask), pRes.y));
-				//_mm256_maskstore_ps(&app->sortedPressureZ[l], mask, _mm256_add_ps(_mm256_maskload_ps(&app->sortedPressureZ[l], mask), pRes.z));
+				_mm256_maskstore_ps(&app.sortedPressureX[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedPressureX[l], _mm256_cvtps_epi32(masterMask)), pRes.x));
+				_mm256_maskstore_ps(&app.sortedPressureY[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedPressureY[l], _mm256_cvtps_epi32(masterMask)), pRes.y));
+				_mm256_maskstore_ps(&app.sortedPressureZ[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedPressureZ[l], _mm256_cvtps_epi32(masterMask)), pRes.z));
 
-				pAcc.x = _mm256_sub_ps(pAcc.x, pRes.x);
-				pAcc.y = _mm256_sub_ps(pAcc.y, pRes.y);
-				pAcc.z = _mm256_sub_ps(pAcc.z, pRes.z);
+				//pAcc.x = _mm256_sub_ps(pAcc.x, pRes.x);
+				//pAcc.y = _mm256_sub_ps(pAcc.y, pRes.y);
+				//pAcc.z = _mm256_sub_ps(pAcc.z, pRes.z);
 
-				__m256 pVelocityXs = _mm256_maskload_ps(&app.sortedVelocitiesX[l], mask);
-				__m256 pVelocityYs = _mm256_maskload_ps(&app.sortedVelocitiesY[l], mask);
-				__m256 pVelocityZs = _mm256_maskload_ps(&app.sortedVelocitiesZ[l], mask);
+				__m256 pVelocityXs = _mm256_maskload_ps(&app.sortedVelocitiesX[l], _mm256_cvtps_epi32(masterMask));
+				__m256 pVelocityYs = _mm256_maskload_ps(&app.sortedVelocitiesY[l], _mm256_cvtps_epi32(masterMask));
+				__m256 pVelocityZs = _mm256_maskload_ps(&app.sortedVelocitiesZ[l], _mm256_cvtps_epi32(masterMask));
 
 				VelocityVectorsSIMD vRes = calculateViscositySIMDv3(
 					app,
@@ -232,31 +236,35 @@ void updateGradientVectorsSIMD(
 					pVelocityZs
 				);
 
-				//_mm256_maskstore_ps(&app->sortedViscosityX[l], mask, vRes.x);
-				//_mm256_maskstore_ps(&app->sortedViscosityY[l], mask, vRes.y);
-				//_mm256_maskstore_ps(&app->sortedViscosityZ[l], mask, vRes.z);
+				_mm256_maskstore_ps(&app.sortedViscosityX[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedViscosityX[l], _mm256_cvtps_epi32(masterMask)), vRes.x));
+				_mm256_maskstore_ps(&app.sortedViscosityY[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedViscosityY[l], _mm256_cvtps_epi32(masterMask)), vRes.y));
+				_mm256_maskstore_ps(&app.sortedViscosityZ[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedViscosityZ[l], _mm256_cvtps_epi32(masterMask)), vRes.z));
 
-				vAcc.x = _mm256_sub_ps(vAcc.x, vRes.x);
-				vAcc.y = _mm256_sub_ps(vAcc.y, vRes.y);
-				vAcc.z = _mm256_sub_ps(vAcc.z, vRes.z);
+				//vAcc.x = _mm256_sub_ps(vAcc.x, vRes.x);
+				//vAcc.y = _mm256_sub_ps(vAcc.y, vRes.y);
+				//vAcc.z = _mm256_sub_ps(vAcc.z, vRes.z);
 				//acc++;
 			}
 		}
 		
 		// Scalar impl
-		app.pressureForces[app.indices[particleIndex]].Xvelocity = hsum_256_ps(pAcc.x);
-		app.pressureForces[app.indices[particleIndex]].Yvelocity = hsum_256_ps(pAcc.y);
-		app.pressureForces[app.indices[particleIndex]].Zvelocity = hsum_256_ps(pAcc.z);
+		//app.pressureForces[app.indices[particleIndex]].Xvelocity = hsum_256_ps(pAcc.x);
+		//app.pressureForces[app.indices[particleIndex]].Yvelocity = hsum_256_ps(pAcc.y);
+		//app.pressureForces[app.indices[particleIndex]].Zvelocity = hsum_256_ps(pAcc.z);
 
-		app.viscosityForces[app.indices[particleIndex]].Xvelocity = -hsum_256_ps(vAcc.x);
-		app.viscosityForces[app.indices[particleIndex]].Yvelocity = -hsum_256_ps(vAcc.y);
-		app.viscosityForces[app.indices[particleIndex]].Zvelocity = -hsum_256_ps(vAcc.z);
+		//app.viscosityForces[app.indices[particleIndex]].Xvelocity = -hsum_256_ps(vAcc.x);
+		//app.viscosityForces[app.indices[particleIndex]].Yvelocity = -hsum_256_ps(vAcc.y);
+		//app.viscosityForces[app.indices[particleIndex]].Zvelocity = -hsum_256_ps(vAcc.z);
 	}
-	//for (int particleIndex = i_start; particleIndex < i_end; particleIndex++) {
-		//app->pressureForces[app->indices[particleIndex]].Xvelocity = app->sortedPressureX[particleIndex];
-		//app->pressureForces[app->indices[particleIndex]].Yvelocity = app->sortedPressureY[particleIndex];
-		//app->pressureForces[app->indices[particleIndex]].Zvelocity = app->sortedPressureZ[particleIndex];
-	//}
+	for (int particleIndex = i_start; particleIndex < i_end; particleIndex++) {
+		app.pressureForces[particleIndex].Xvelocity = app.sortedPressureX[particleIndex];
+		app.pressureForces[particleIndex].Yvelocity = app.sortedPressureY[particleIndex];
+		app.pressureForces[particleIndex].Zvelocity = app.sortedPressureZ[particleIndex];
+	
+		app.viscosityForces[particleIndex].Xvelocity = -app.sortedViscosityX[particleIndex];	
+		app.viscosityForces[particleIndex].Yvelocity = -app.sortedViscosityY[particleIndex];
+		app.viscosityForces[particleIndex].Zvelocity = -app.sortedViscosityZ[particleIndex];
+	}
 }
 
 void updateAppStruct(

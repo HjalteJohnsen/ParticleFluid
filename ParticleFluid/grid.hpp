@@ -13,7 +13,7 @@
 #include "structs.hpp"
 #include "Application.hpp"
 
-float clamp(float value, float minValue, float maxValue) {
+static float clamp(float value, float minValue, float maxValue) {
 	if (value < minValue) {
 		return minValue;
 	}
@@ -25,7 +25,7 @@ float clamp(float value, float minValue, float maxValue) {
 	return value;
 }
 
-CellCoord computeCellCoord(const Application* app, const PositionVector& coords) {
+static CellCoord computeCellCoord(const Application* app, const PositionVector& coords) {
 	// Cache the runtime divisor
 	const float gridDivisorF = static_cast<float>(app->gridDivisor);
 	const float scale = gridDivisorF * 0.5f;
@@ -41,7 +41,7 @@ CellCoord computeCellCoord(const Application* app, const PositionVector& coords)
 }
 
 
-CellCoord computeCellCoordSIMD(
+static CellCoord computeCellCoordSIMD(
 	const Application* app,
 	int index
 ) {
@@ -62,7 +62,7 @@ CellCoord computeCellCoordSIMD(
 	return res;
 }
 
-CellCoordSIMD computeCellCoordSIMDv2(
+static CellCoordSIMD computeCellCoordSIMDv2(
 	const Application* app,
 	__m256 xs,
 	__m256 ys,
@@ -103,7 +103,7 @@ CellCoordSIMD computeCellCoordSIMDv2(
 
 
 
-CellCoord computeCellCoordSIMDv3(Application* app, int index) {
+static CellCoord computeCellCoordSIMDv3(Application* app, int index) {
 	constexpr uint32_t gridDivisor = static_cast<uint32_t>(app->gridDivisor);
 
 	constexpr float scale = static_cast<float>(gridDivisor) / 2.0f;
@@ -119,7 +119,7 @@ CellCoord computeCellCoordSIMDv3(Application* app, int index) {
 	return res;
 }
 
-void computeCellCoordSIMDv4(Application* app, int index) {
+static void computeCellCoordSIMDv4(Application* app, int index) {
 	static constexpr uint32_t gridDivisor = static_cast<uint32_t>(app->gridDivisor);
 
 	static constexpr float scale = static_cast<float>(gridDivisor) / 2.0f;
@@ -129,7 +129,7 @@ void computeCellCoordSIMDv4(Application* app, int index) {
 	app->cellCoordZ[index] = static_cast<int>((app->sortedPredVerticesZ[index] + 1.0f) * scale);
 }
 
-void computeCellCoordSIMDv5(
+static void computeCellCoordSIMDv5(
 	Application* app,
 	int i_start,
 	int i_end
@@ -160,7 +160,7 @@ void computeCellCoordSIMDv5(
 
 // Known bug: quickly run into overflow with int datatype.
 // Needs vulkan extension to have shader side support.
-int computeGridHashkey(
+static int computeGridHashkey(
 	const Application* app,
 	CellCoord* coords
 ) {
@@ -180,7 +180,7 @@ int computeGridHashkey(
 	return coords->x + coords->y * gridDivisor + coords->z * gridDivisor * gridDivisor;
 }
 
-__m256i computeGridHashkeySIMD(
+static __m256i computeGridHashkeySIMD(
 	const Application* app,
 	CellCoordSIMD* coords
 ) {
@@ -210,7 +210,7 @@ __m256i computeGridHashkeySIMD(
 	return res;
 }
 
-void computeGridHashkeySIMDv2(
+static void computeGridHashkeySIMDv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -233,7 +233,7 @@ void computeGridHashkeySIMDv2(
 	}
 }
 
-void clearStartIdxs(
+static void clearStartIdxs(
 	Application* app,
 	int cellStart = 0,
 	int cellEnd = 0
@@ -243,7 +243,7 @@ void clearStartIdxs(
 	}
 }
 
-void clearEndIdxs(
+static void clearEndIdxs(
 	Application* app,
 	int cellStart = 0,
 	int cellEnd = 0
@@ -253,7 +253,7 @@ void clearEndIdxs(
 	}
 }
 
-void clearStartIdxsSIMD(
+static void clearStartIdxsSIMD(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0,
@@ -266,7 +266,7 @@ void clearStartIdxsSIMD(
 	}
 }
 
-void clearEndIdxsSIMD(
+static void clearEndIdxsSIMD(
 	Application* app,
 	const int& i_start = 0,
 	const int& i_end = 0,
@@ -279,7 +279,7 @@ void clearEndIdxsSIMD(
 	}
 }
 
-void computeStartIdxs(
+static void computeStartIdxs(
 	Application* app,
 	int i_start,
 	int i_end
@@ -307,7 +307,7 @@ void computeStartIdxs(
 	}
 }
 
-void computeStartIdxsv2(
+static void computeStartIdxsv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -350,7 +350,7 @@ void computeStartIdxsv2(
 	}
 }
 
-void computeEndIdxs(
+static void computeEndIdxs(
 	const Application* app,
 	const int& i_start = 0,
 	const int& i_end = 0
@@ -376,7 +376,7 @@ void computeEndIdxs(
 	}
 }
 
-void computeEndIdxsv2(
+static void computeEndIdxsv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -418,7 +418,7 @@ void computeEndIdxsv2(
 	}
 }
 
-void computeStartIdxsSIMD(
+static void computeStartIdxsSIMD(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0,
@@ -460,7 +460,7 @@ void computeStartIdxsSIMD(
 	}
 }
 
-void computeArrayOfHashes(
+static void computeArrayOfHashes(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -472,7 +472,7 @@ void computeArrayOfHashes(
 	}
 }
 
-void computeArrayOfHashesSIMD(
+static void computeArrayOfHashesSIMD(
 	const Application* app,
 	const int& i_start = 0,
 	const int& i_end = 0
@@ -486,7 +486,7 @@ void computeArrayOfHashesSIMD(
 	}
 }
 
-void computeArrayOfHashesSIMDv2(
+static void computeArrayOfHashesSIMDv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -528,7 +528,7 @@ void computeArrayOfHashesSIMDv2(
 }
 
 
-bool isCellInBounds(Application* app, CellCoord* coords) {
+static bool isCellInBounds(Application* app, CellCoord* coords) {
 	int divisor = app->gridDivisor;
 	return coords->x >= 0 && coords->x < divisor
 		&& coords->y >= 0 && coords->y < divisor
