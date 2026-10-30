@@ -26,6 +26,8 @@ public:
         bool* attractParticles)
         : controllerDone( app.thread_divisor + 1 )
         , thread_count( app.thread_divisor )
+        , workingIntArrays(new int* [app.thread_divisor])
+        , workingFloatArrays(new float* [app.thread_divisor])
     {
         if (!app.multithread) { return; }
 
@@ -47,81 +49,125 @@ public:
                 attractParticles,
                 i
             ] {
+                static int* workingIntArray = new int[app_ref->vertexCount] {0};
+                static float* workingFloatArray = new float[app_ref->vertexCount] {0.0f};
+                workingIntArrays[i] = workingIntArray;
+                workingFloatArrays[i] = workingFloatArray;
+                //int* workingIntArray = new int[app_ref->i_end[i] - app_ref->i_start[i]];
+                //float* workingFloatArray = new float[app_ref->i_end[i] - app_ref->i_start[i]] {0.0f};
               	//sched_setaffinity(i);
-	  	while (true) {
+	  	        while (true) {
                     if (app_ref->run) {
                         break;
                     }
                 }
                 while (true) {
-                    simStep(app_ref, i, mouseWorld, repelParticles, attractParticles, controllerDoneRef);
-		}
+                    [[unlikely]] if (this->stop_.load()) {
+                        (*controllerDoneRef).arrive_and_drop();
+                        delete[] workingIntArray;
+                        delete[] workingFloatArray;
+                        return;
+                    }
+                    simStep(app_ref, i, mouseWorld, repelParticles, attractParticles, controllerDoneRef, workingFloatArray);
+		        }
             });
         }
     }
 	
-    void simStep(Application* app_ref, int i, PositionVector* mouseWorld, bool* repelParticles, bool* attractParticles, std::barrier<>* controllerDoneRef){
-    		    
-                    thread_local __m256i i_end_v = _mm256_set1_epi32(app_ref->i_end[i]);
-		    thread_local __m256i SIMDindices;
-		    thread_local __m256i mask;
-	    	    
-		    [[unlikely]] if (this->stop_.load()) {
-                        (*controllerDoneRef).arrive_and_drop();
-                        return;
-                    }
+    void simStep(
+        Application* app_ref,
+        int i,
+        PositionVector* mouseWorld,
+        bool* repelParticles,
+        bool* attractParticles,
+        std::barrier<>* controllerDoneRef,
+        float* workingFloatArray
+    ) {
+        thread_local __m256i i_end_v = _mm256_set1_epi32(app_ref->i_end[i]);
+		thread_local __m256i SIMDindices;
+		thread_local __m256i mask;
 
-                    (*controllerDoneRef).arrive_and_wait();
+        (*controllerDoneRef).arrive_and_wait();
 
-                    predictPositionsSIMD(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
+        predictPositionsSIMD(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    //(*controllerDoneRef).arrive_and_wait();
+        //(*controllerDoneRef).arrive_and_wait();
 
-                    computeArrayOfHashesSIMDv2(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
+        computeArrayOfHashesSIMDv2(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    for (thread_local int j = app_ref->i_start[i]; j < app_ref->i_end[i]; j += app_ref->SIMDFactor) {
-                        SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(j), app_ref->SIMDindices);
+        for (thread_local int j = app_ref->i_start[i]; j <= app_ref->i_end[i]; j += app_ref->SIMDFactor) {
+            SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(j), app_ref->SIMDindices);
 
-                        __m256i mask = _mm256_cmpgt_epi32(i_end_v, SIMDindices);
+            mask = _mm256_or_epi32(_mm256_cmpgt_epi32(i_end_v, SIMDindices), _mm256_cmpeq_epi32(i_end_v, SIMDindices));
 
-                        _mm256_maskstore_epi32(&app_ref->indices[j], mask, SIMDindices);
-                    }
+            _mm256_maskstore_epi32(&app_ref->indices[j], mask, SIMDindices);
+        }
 
-                    (*controllerDoneRef).arrive_and_wait();
+        (*controllerDoneRef).arrive_and_wait();
 
-                    (*controllerDoneRef).arrive_and_wait();
+        (*controllerDoneRef).arrive_and_wait();
 
-                    //(*controllerDoneRef).arrive_and_wait();
+        //(*controllerDoneRef).arrive_and_wait();
 
-                    //(*controllerDoneRef).arrive_and_wait();
+        //(*controllerDoneRef).arrive_and_wait();
 
-                    updateAppStruct(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
+        updateAppStruct(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    //(*controllerDoneRef).arrive_and_wait();
+        //(*controllerDoneRef).arrive_and_wait();
 
-                    computeStartIdxs(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
+        computeStartIdxs(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    //(*controllerDoneRef).arrive_and_wait();
+        //(*controllerDoneRef).arrive_and_wait();
 
-                    computeEndIdxs(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
+        computeEndIdxs(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    (*controllerDoneRef).arrive_and_wait();
+        (*controllerDoneRef).arrive_and_wait();
 
-                    prepareNeighborsSIMD(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
+        prepareNeighborsSIMD(app_ref, app_ref->i_start[i], app_ref->i_end[i]);
 
-                    (*controllerDoneRef).arrive_and_wait();
+        (*controllerDoneRef).arrive_and_wait();
 
-                    updateDensitiesSIMD(*app_ref, app_ref->i_start[i], app_ref->i_end[i]);
+        for (int j = 0; j < app_ref->vertexCount; j++) {
+            workingFloatArray[j] = 0;
+            app_ref->sortedVertexPressures[j] = 0;
+        }
 
-                    (*controllerDoneRef).arrive_and_wait();
+        (*controllerDoneRef).arrive_and_wait();
 
-                    updateGradientVectorsSIMD(*app_ref, app_ref->i_start[i], app_ref->i_end[i]);
+        //for (int j = app_ref->i_start[i]; j < app_ref->i_end[i]; j++) {
+        //	app_ref->sortedVertexDensities[j] = 0;
+        //}
 
-                    (*controllerDoneRef).arrive_and_wait();
+        updateDensitiesSIMD(*app_ref, app_ref->i_start[i], app_ref->i_end[i], workingFloatArray);
 
-                    updatePositionsSIMD(app_ref, *mouseWorld, *repelParticles, *attractParticles, app_ref->i_start[i], app_ref->i_end[i]);
+        (*controllerDoneRef).arrive_and_wait();
 
-                    //(*controllerDoneRef).arrive_and_wait();
+        //for (int j = app_ref->i_start[i]; j < app_ref->i_end[i]; j++) {
+        //    app_ref->sortedVertexDensities[j] = 0;
+        //}
+
+        //// Accumulate Densities form all threads
+        //for (int i = 0; i < app_ref->thread_divisor; i++) {
+        //    for (int j = app_ref->i_start[i]; j < app_ref->i_end[i]; j++) {
+        //        float* temp = workingFloatArrays[i];
+        //        app_ref->sortedVertexDensities[j] += temp[j];
+        //    }
+        //}
+        
+
+        (*controllerDoneRef).arrive_and_wait();
+
+        for (int j = app_ref->i_start[i]; j < app_ref->i_end[i]; j++) {
+            app_ref->sortedVertexPressures[j] = convertDensityToPressure(*app_ref, j);
+        }
+
+        updateGradientVectorsSIMD(*app_ref, app_ref->i_start[i], app_ref->i_end[i]);
+
+        (*controllerDoneRef).arrive_and_wait();
+
+        updatePositionsSIMD(app_ref, *mouseWorld, *repelParticles, *attractParticles, app_ref->i_start[i], app_ref->i_end[i]);
+
+        //(*controllerDoneRef).arrive_and_wait();
 
     }
     ~Threading()
@@ -133,6 +179,8 @@ public:
         }
     }
 
+    int** workingIntArrays;
+    float** workingFloatArrays;
     std::size_t thread_count;
     std::barrier<> controllerDone;
     std::atomic<bool> stop_;

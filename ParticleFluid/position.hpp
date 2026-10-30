@@ -17,7 +17,7 @@ void clearNeighbors(
 		for (int dy = -1; dy <= 1; dy++) {
 			for (int dx = -1; dx <= 1; dx++) {
 				int neighborIdx = (dx + 1) + (dy + 1) * 3 + (dz + 1) * 9;
-				app->cellData[idx].hashes[neighborIdx] = -1;
+				//app->cellData[idx].hashes[neighborIdx] = -1;
 			}
 		}
 	}
@@ -45,7 +45,7 @@ void prepareNeighbors(
 
 		int neighborHash = computeGridHashkey(app, &cellCoords);
 
-		app->cellData[idx].hashes[i] = neighborHash;
+		//app->cellData[idx].hashes[i] = neighborHash;
 	}
 }
 
@@ -53,14 +53,12 @@ void prepareNeighborsNonSIMD(
 	Application* app,
 	int idx
 ) {
-	constexpr float stepSize = (2.0f / app->gridDivisor);
-
 	for (int i = 0; i < 27; i++) {
 
 		PositionVector neighborCoords = {
-			app->predVerticesX[idx] + app->Xoffsets[i],
-			app->predVerticesY[idx] + app->Yoffsets[i],
-			app->predVerticesZ[idx] + app->Zoffsets[i]
+			app->sortedPredVerticesX[idx] + app->Xoffsets[i],
+			app->sortedPredVerticesY[idx] + app->Yoffsets[i],
+			app->sortedPredVerticesZ[idx] + app->Zoffsets[i]
 		};
 
 		CellCoord cellCoords = computeCellCoord(app, neighborCoords);
@@ -71,9 +69,9 @@ void prepareNeighborsNonSIMD(
 
 		int neighborHash = computeGridHashkey(app, &cellCoords);
 
-		app->cellData[idx].hashes[i] = neighborHash;
-		app->cellData[idx].startIdxs[i] = app->startIdxs[neighborHash];
-		app->cellData[idx].endIdxs[i] = app->endIdxs[neighborHash];
+		//app->cellData[idx].hashes[i] = neighborHash;
+		app->cellData[app->indices[idx]].startIdxs[i] = app->startIdxs[neighborHash];
+		app->cellData[app->indices[idx]].endIdxs[i] = app->endIdxs[neighborHash];
 	}
 }
 
@@ -86,7 +84,7 @@ void prepareNeighborsSIMD(
 
 	alignas (32) int hashes[app->SIMDFactor];	
 
-	for (int idx = i_start; idx < i_end; idx++) {
+	for (int idx = i_start; idx <= i_end; idx++) {
 		__m256 xs = _mm256_set1_ps(offsetVal + app->sortedPredVerticesX[idx]);
 		__m256 ys = _mm256_set1_ps(offsetVal + app->sortedPredVerticesY[idx]);
 		__m256 zs = _mm256_set1_ps(offsetVal + app->sortedPredVerticesZ[idx]);
@@ -118,7 +116,6 @@ void prepareNeighborsSIMD(
 				//	throw "Computed hash was negative!";
 				//}
 
-				app->cellData[idx].hashes[i + j] = hashes[j];
 				app->cellData[idx].startIdxs[i + j] = app->startIdxs[hashes[j]];
 				app->cellData[idx].endIdxs[i + j] = app->endIdxs[hashes[j]];
 			}
@@ -160,7 +157,7 @@ void prepareNeighborsSIMDv2(
 		//alignas (32) int hashes[app->SIMDFactor];
 		//alignas (32) float offsets[app->SIMDFactor];
 		_mm256_maskstore_epi32(hashes, mask, rawNeighborHash);
-		_mm256_maskstore_epi32(&app->cellData[idx].hashes[i], mask, rawNeighborHash);
+		//_mm256_maskstore_epi32(&app->cellData[idx].hashes[i], mask, rawNeighborHash);
 
 		//_mm256_maskstore_epi32(hashes, mask, _mm256_maskload_epi32(&app->XCellOffsets[i], mask));
 		//_mm256_maskstore_ps(offsets, mask, _mm256_maskload_ps(&app->Xoffsets[i], mask));
@@ -508,20 +505,12 @@ void mouseInteraction(
 	}
 }
 
-void predictPositions(Application* app, int i_start = 0, int i_end = 0) {
-	for (int i = i_start; i < i_end; i++) {
-		app->predVertices[i] = { 0.0f, 0.0f, 0.0f };
-		posAdd(&app->predVertices[i], &app->vertices[i]);
-		posChange(&app->predVertices[i], &app->velocities[i]);
-	}
-}
-
 void predictPositionsSIMD(
 	const Application* app,
 	const int& i_start = 0,
 	const int& i_end = 0
 ) {
-	for (int i = i_start; i < i_end; i++) {
+	for (int i = i_start; i <= i_end; i++) {
 		app->predVerticesX[i] = app->verticesX[i] + (app->velocitiesX[i] * app->predictionFactor);
 		app->predVerticesY[i] = app->verticesY[i] + (app->velocitiesY[i] * app->predictionFactor);
 		app->predVerticesZ[i] = app->verticesZ[i] + (app->velocitiesZ[i] * app->predictionFactor);
@@ -563,34 +552,50 @@ void updatePositionsSIMD(
 	const int& i_start = 0,
 	const int& i_end = 0
 ) {
-	for (int i = i_start; i < i_end; i++) {
+	for (int i = i_start; i <= i_end; i++) {
 		VelocityVector change = { 0.0f, 0.0f, 0.0f };
-
 
 		// Pressure
 		VelocityVector pressureGradient = app->pressureForces[i];
 		if (std::isfinite(pressureGradient.Xvelocity)) {
 			change.Xvelocity += pressureGradient.Xvelocity;
 		}
+		//else {
+		//	app->velocitiesX[i] = 0.0f;
+		//}
 		if (std::isfinite(pressureGradient.Yvelocity)) {
 			change.Yvelocity += pressureGradient.Yvelocity;
 		}
+		//else {
+		//	app->velocitiesY[i] = 0.0f;
+		//}
 		if (std::isfinite(pressureGradient.Zvelocity)) {
 			change.Zvelocity += pressureGradient.Zvelocity;
 		}
+		//else {
+		//	app->velocitiesZ[i] = 0.0f;
+		//}
 
 		// Viscosity
 		VelocityVector viscosityGradient = app->viscosityForces[i];
 		if (std::isfinite(viscosityGradient.Xvelocity) ) {
 			change.Xvelocity += viscosityGradient.Xvelocity;
 		}
+		//else {
+		//	app->velocitiesX[i] = 0.0f;
+		//}
 		if (std::isfinite(viscosityGradient.Yvelocity)) {
 			change.Yvelocity += viscosityGradient.Yvelocity;
 		}
+		//else {
+		//	app->velocitiesY[i] = 0.0f;
+		//}
 		if (std::isfinite(viscosityGradient.Zvelocity)) {
 			change.Zvelocity += viscosityGradient.Zvelocity;
 		}
-
+		//else {
+		//	app->velocitiesZ[i] = 0.0f;
+		//}
 		veloChangeSIMD(app, i, &change);
 		veloChangeSIMD(app, i, &app->gravity);
 

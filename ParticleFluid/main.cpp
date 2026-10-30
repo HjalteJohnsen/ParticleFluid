@@ -6,10 +6,10 @@
 #include <thread>
 #include <array>
 #include <future>
-#include <unistd.h>
-#include "structs.hpp"
+#include <chrono>
+//#include "structs.hpp"
 #include "Application.hpp"
-#include "particles.hpp"
+//#include "particles.hpp"
 #include <algorithm>
 #include "threading.hpp"
 #include "lines.hpp"
@@ -30,6 +30,10 @@ static std::array<float, num_ts> initTs() {
 }
 
 int main(int argc, char* argv[]) {
+
+	std::chrono::milliseconds timespan(1000);
+
+	std::chrono::milliseconds frametime(2);
 
 	static float mouseX = 0.0f;
 	static float mouseY = 0.0f;
@@ -59,6 +63,8 @@ int main(int argc, char* argv[]) {
 	//static int n = sizeof(app.vertexCount) / sizeof(app.vertexCount);
 
 	static Threading threads = Threading(app_ref, &mouseWorld, &repelParticles, &attractParticles);
+
+	static Threading& threads_ref = threads;
 
 	static auto ts = initTs();
 
@@ -102,12 +108,12 @@ int main(int argc, char* argv[]) {
 		sizeof(float) * app.vertexCount 
 	};
 
-	void* mappedUploadBuffers[6];
+	static void* mappedUploadBuffers[6];
 	
 	app.mapUploadBuffers(gpuUploadBuffers, cycle, 6, mappedUploadBuffers);
 
-	SDL_GPUTransferBufferLocation source[6];
-	SDL_GPUBufferRegion destination[6];
+	static SDL_GPUTransferBufferLocation source[6];
+	static SDL_GPUBufferRegion destination[6];
 	
 	for (int i = 0; i < 6; i++) {
 		source[i].transfer_buffer = gpuUploadBuffers[i];
@@ -169,9 +175,10 @@ int main(int argc, char* argv[]) {
 			updateParticles = []() {
 				multiThreadedParticleComputeSIMD(
 					&app,
+					threads.workingFloatArrays,
 					[]() {threads.controllerDone.arrive_and_wait();}
 				);
-				};
+			};
 		}
 		if (app.multithread && !app.SIMD) {
 			updateParticles = []() {
@@ -181,7 +188,7 @@ int main(int argc, char* argv[]) {
 					repelParticles,
 					attractParticles
 				);
-				};
+			};
 		}
 		if (!app.multithread && app.SIMD) {
 			updateParticles = []() {
@@ -191,7 +198,7 @@ int main(int argc, char* argv[]) {
 					repelParticles,
 					attractParticles
 				);
-				};
+			};
 		}
 		if (!app.multithread && !app.SIMD) {
 			updateParticles = []() {
@@ -205,7 +212,7 @@ int main(int argc, char* argv[]) {
 		}
 	}
 
-	void (*simStep)();
+	static void (*simStep)();
 
 	// Bezier selection
 	if (app.bezier) {
@@ -254,8 +261,6 @@ int main(int argc, char* argv[]) {
 				//SDL_GPUFence* fence = app.dataupload(data, gpuBuffers, gpuUploadBuffers, offsets, cycle, 6, dataSizes);
 				//SDL_WaitForGPUFences(app.GPUDevice, true, &fence, 1);
 				//SDL_ReleaseGPUFence(app.GPUDevice, fence);
-
-				app.render();
 			}
 		};
 	}
@@ -272,8 +277,6 @@ int main(int argc, char* argv[]) {
 			//app.dataupload(data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
 
 			//auto a2 = std::async(std::launch::async, &Application::render, &app);
-
-			app.render();
 		};
 	}
 	
@@ -290,22 +293,47 @@ int main(int argc, char* argv[]) {
 
 	static std::string title;
 
-	// Capture framerate
-	app.pool2.enqueue([]() {
-			while (app.run) {
-				//if ((SDL_GetTicks() - lastFpsTime) >= 1000) {
-					sleep(1);
-					title = "App - FPS " + std::to_string(app.fps);
-					app.fps = 0;
-					lastFpsTime += (SDL_GetTicks() - lastFpsTime);
-				//}
-			}
+	auto a1 = std::async(std::launch::async, [timespan]() {
+		while (app.run) {
+			std::this_thread::sleep_for(timespan);
+			title = "App - FPS = " + std::to_string(app.fps) + ", Phys Updates/s = " + std::to_string(app.ticks);
+			app.fps = 0;
+			app.ticks = 0;
 		}
-	, 0);
-	
+		});
+
+	auto a2 = std::async(std::launch::async, [frametime]() {
+		while (app.run) {
+			//std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+			simStep();
+			app.ticks++;
+			//std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
+			//std::this_thread::sleep_for(frametime - (t2 - t1));
+		}
+	});
+
+	auto a3 = std::async(std::launch::async, [frametime]() {
+		while (app.run) {
+			std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+			app.render();
+			app.fps++;
+			std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
+			std::this_thread::sleep_for(frametime - (t2 - t1));
+		}
+	});
+
+	auto a4 = std::async(std::launch::async, [frametime]() {
+		while (app.run) {
+			std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+			app.dataupload(data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
+			std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
+			std::this_thread::sleep_for(frametime - (t2 - t1));
+		}
+	});
+
 	while (app.run) {
 		//auto a1 = std::async(std::launch::async, &Application::dataupload, &app, data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
-		app.dataupload(data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
+		//app.dataupload(data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
 		
 		while (SDL_PollEvent(&event)) {
 			if (event.type == SDL_EVENT_QUIT) {
@@ -317,29 +345,36 @@ int main(int argc, char* argv[]) {
 			if (event.type == SDL_EVENT_KEY_DOWN) {
 
 			}
+			if (event.type == SDL_EVENT_MOUSE_MOTION) {
+				mouseButtons = SDL_GetMouseState(&mouseX, &mouseY);
+				mouseWorld.x = ((mouseX - windowWidth / 2.0f) / windowWidth) * 2.0f;
+				mouseWorld.y = ((mouseY - windowHeight / 2.0f) / windowHeight) * -2.0f;
+				mouseWorld.z = 0.0f;
+				continue;
+			}
+			if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+				mouseButtons = SDL_GetMouseState(&mouseX, &mouseY);
+				repelParticles = (mouseButtons & SDL_BUTTON_LMASK) != 0;
+				attractParticles = (mouseButtons & SDL_BUTTON_RMASK) != 0;
+				continue;
+			}
+			if (event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+				mouseButtons = SDL_GetMouseState(&mouseX, &mouseY);
+				repelParticles = false;
+				attractParticles = false;
+				continue;
+			}
 			if (event.type == SDL_EVENT_WINDOW_RESIZED) {
 				SDL_GetWindowSize(app.mWindow, &windowWidth, &windowHeight);
 				app.windowHeight = windowHeight;
 				app.windowWidth = windowWidth;
+				continue;
 			}
-			if (event.type == SDL_EVENT_MOUSE_MOTION) {
-				mouseButtons = SDL_GetMouseState(&mouseX, &mouseY);		
-				mouseWorld.x = ((mouseX - windowWidth / 2.0f) / windowWidth) * 2.0f;
-				mouseWorld.y = ((mouseY - windowHeight / 2.0f) / windowHeight) * -2.0f;
-				mouseWorld.z = 0.0f;
-			}
-		}		
-
-
-		repelParticles = (mouseButtons & SDL_BUTTON_LMASK) != 0;
-		attractParticles = (mouseButtons & SDL_BUTTON_RMASK) != 0;
-
-		simStep();
+		}
+		
+		//app.render();
 
 		SDL_SetWindowTitle(app.mWindow, title.c_str());
-
-		app.ticks++;
-		app.fps++;
 	}
 
 	app_termination:
@@ -364,7 +399,7 @@ int main(int argc, char* argv[]) {
 		delete[] endVeloY;
 		delete[] endVeloZ;
 	}
-	threads.~Threading();
+	//threads.~Threading();
 	//app.~Application();
 	return 0;
 }

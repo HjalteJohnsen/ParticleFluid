@@ -46,24 +46,24 @@ struct Application {
 
 
 	// Simulation settings
-	static constexpr Uint32 vertexCount = 5000;
+	static constexpr Uint32 vertexCount = 100000;
 	
 	// Influence radius is directly related to the inverse of this value
-	static constexpr Uint64 gridDivisor = 90;
+	static constexpr Uint64 gridDivisor = 150;
 	
-	VelocityVector gravity = { 0.0000000f, -0.00001f, 0.0f };
-	static constexpr float pressureMultiplierFactor = 0.00002f;
+	VelocityVector gravity = { 0.0000000f, -0.000000f, 0.0f };
+	static constexpr float pressureMultiplierFactor = 0.000005f;
 
 	// Not yet implemented
 	static constexpr float nearPressureMultiplierFactor = 0.0001f;
 	
-	static constexpr float viscosityForceFactor = 1.0f;
+	static constexpr float viscosityForceFactor = 3.0f;
 	static constexpr float interactionRadiusFactor = 0.12f;
-	static constexpr float interactionStrengthFactor = 20.00f;
-	static constexpr float collisionLossFactor = 0.7f;
+	static constexpr float interactionStrengthFactor = 60.00f;
+	static constexpr float collisionLossFactor = 0.10f;
 	static constexpr float epsilon = 0.1f;
 	static constexpr float deltaTime = 1.0f;
-	static constexpr float predictionFactor = 0.1f;
+	static constexpr float predictionFactor = 0.6f;
 
 	// Target density parameters
 	// Some factor times the density of an isolated particle
@@ -122,13 +122,14 @@ struct Application {
 	alignas (32) int ZCellOffsets[32]{ 0 };
 
 	int32_t thread_divisor = 10;
-	//int32_t thread_divisor = static_cast<int32_t>((std::thread::hardware_concurrency() * 2) / 3);
+	//int32_t thread_divisor = static_cast<int32_t>((std::thread::hardware_concurrency() * 3) / 4);
 	//ThreadPoolNEW pool2;
 	ThreadPoolNEW pool2 = ThreadPoolNEW(thread_divisor);
 	ThreadPool pool;
+	//Threading threads;
 
-	int particles_per_thread = vertexCount / thread_divisor;
-	int cells_per_thread = cellCount / thread_divisor;
+	int particles_per_thread = (vertexCount - (vertexCount % thread_divisor)) / thread_divisor;
+	int cells_per_thread = (vertexCount - (cellCount % thread_divisor)) / thread_divisor;
 
 	int* cellStart = new int[thread_divisor] {-1};
 	int* cellEnd = new int[thread_divisor] {-1};
@@ -153,6 +154,8 @@ struct Application {
 	const int simdCount = vertexCount / SIMDFactor;
 	const int simdRemainder = vertexCount % SIMDFactor;
 	const int simdSum = (simdRemainder > 0) ? simdCount + 1 : simdCount;
+
+	//int* thread_id_map = new int[vertexCount];
 
 
 	// Primitive vertex info SIMD
@@ -340,17 +343,16 @@ struct Application {
 		}
 
 		// Multithreading load balancing across threads
-		//if (multithread) {
 			int remainingParticles = (vertexCount - (particles_per_thread * thread_divisor));
 			int remainingCells = (cellCount - (cells_per_thread * thread_divisor));
 			for (int i = 0; i < thread_divisor; i++) {
 				i_start[i] = i * particles_per_thread;
-				i_end[i] = (i + 1) * particles_per_thread;
+				i_end[i] = (i + 1) * particles_per_thread - 1;
 				cellStart[i] = i * (cellCount / thread_divisor);
-				cellEnd[i] = (i + 1) * (cellCount / thread_divisor);
+				cellEnd[i] = (i + 1) * (cellCount / thread_divisor) - 1;
 			}
-			int temp1 = remainingParticles / thread_divisor;
-			int temp2 = remainingCells / thread_divisor;
+			int temp1 = (remainingParticles - (remainingParticles % thread_divisor)) / thread_divisor;
+			int temp2 = (remainingCells - (remainingCells % thread_divisor)) / thread_divisor;
 			for (int i = 0; i < thread_divisor; i++) {
 				i_start[i] += i * temp1;
 				i_end[i] += (i + 1) * temp1;
@@ -361,7 +363,40 @@ struct Application {
 					cellEnd[i] += (remainingCells - (temp2 * thread_divisor));
 				}
 			}
-		//}
+			
+			//for (int i = 0; i < thread_divisor; i++) {
+			//	thread_id_map[i_start[i]] = i;
+			//}
+
+			// Validation Loop
+			for (int i = 0; i < thread_divisor; i++) {
+				if (i == 0) { 
+					if (i_start[i] != 0) {
+						exit(1);
+					}
+					if (i_end[i] != i_start[i + 1] - 1) {
+						exit(1);
+					}
+					if (cellEnd[i] != cellStart[i + 1] - 1) {
+						exit(1);
+					}
+					continue;
+				}
+
+				if (i == thread_divisor - 1) {
+					if (i_end[i] != vertexCount - 1) {
+						exit(1);
+					}
+				}
+
+				if (i_end[i - 1] != i_start[i] - 1) {
+					exit(1);
+				}
+
+				if (cellEnd[i - 1] != cellStart[i] - 1) {
+					exit(1);
+				}
+			}
 
 		// Neighborhood search
 		for (int dz = -1; dz <= 1; dz++) {
@@ -459,6 +494,15 @@ struct Application {
 		delete[] i_end;
 
 		delete[] indices;
+
+		//for (int i = 0; i < thread_divisor; i++) {
+		//	delete[] workingIntArrays[i];
+		//	delete[] workingFloatArrays[i];
+		//}
+
+		//delete[] workingIntArrays;
+		//delete[] workingFloatArrays;
+		//delete[] thread_id_map;
 
 		SDL_WaitForGPUIdle(GPUDevice);
 

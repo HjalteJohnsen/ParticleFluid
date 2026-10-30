@@ -59,7 +59,7 @@ struct CellCoordSIMD {
 };
 
 struct NeighborhoodSearch {
-	int hashes[27]{ 0 };
+	//int hashes[27]{ 0 };
 	int startIdxs[27]{ 0 };
 	int endIdxs[27]{ 0 };
 };

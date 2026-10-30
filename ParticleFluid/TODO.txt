@@ -27,3 +27,4 @@ Thoroughly test the entire implementation
 
 Implement coordinate sorting to eliminate the need for hashing. (Experimental idea)
 
+Implement more static particle assignment, such that each thread ALWAYS handles very similar amounts of particles.
