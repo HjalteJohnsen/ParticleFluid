@@ -9,7 +9,7 @@
 #include <stdexcept>
 
 
-void clearNeighbors(
+static void clearNeighbors(
 	Application* app,
 	int idx
 ) {
@@ -23,7 +23,7 @@ void clearNeighbors(
 	}
 }
 
-void prepareNeighbors(
+static void prepareNeighbors(
 	Application* app,
 	int idx
 ) {
@@ -49,7 +49,7 @@ void prepareNeighbors(
 	}
 }
 
-void prepareNeighborsNonSIMD(
+static void prepareNeighborsNonSIMD(
 	Application* app,
 	int idx
 ) {
@@ -75,7 +75,7 @@ void prepareNeighborsNonSIMD(
 	}
 }
 
-void prepareNeighborsSIMD(
+static void prepareNeighborsSIMD(
 	Application* app,
 	const int& i_start,
 	const int& i_end
@@ -123,7 +123,7 @@ void prepareNeighborsSIMD(
 	}
 }
 
-void prepareNeighborsSIMDv2(
+static void prepareNeighborsSIMDv2(
 	Application* app,
 	int idx
 ) {
@@ -186,7 +186,7 @@ void prepareNeighborsSIMDv2(
 	}
 }
 
-void normalizeVelocity(
+static void normalizeVelocity(
 	const Application* app,
 	int idx
 ) {
@@ -198,7 +198,7 @@ void normalizeVelocity(
 	}
 }
 
-void checkBoundarySIMD(
+static void checkBoundarySIMD(
 	const Application* app,
 	int index,
 	float collisionLoss
@@ -223,7 +223,7 @@ void checkBoundarySIMD(
 	}
 }
 
-void posAdd(PositionVector* orig, PositionVector* add) {
+static void posAdd(PositionVector* orig, PositionVector* add) {
 	float x_int = abs((*orig).x + (*add).x);
 	float y_int = abs((*orig).y + (*add).y);
 	float z_int = abs((*orig).z + (*add).z);
@@ -245,7 +245,7 @@ void posAdd(PositionVector* orig, PositionVector* add) {
 	} else { orig->z = z_int; }
 }
 
-void posAddSIMD(Application* app, float* orig, float* add) {
+static void posAddSIMD(Application* app, float* orig, float* add) {
 	constexpr __m256 minVal = { -1.0f,-1.0f,-1.0f,-1.0f,-1.0f,-1.0f,-1.0f,-1.0f };
 	constexpr __m256 maxVal = { 1.0f,1.0f,1.0f,1.0f,1.0f,1.0f,1.0f,1.0f };
 
@@ -255,7 +255,7 @@ void posAddSIMD(Application* app, float* orig, float* add) {
 	_mm256_store_ps(orig, bottomClamp);
 }
 
-void posChange(PositionVector* pos, VelocityVector* velo) {
+static void posChange(PositionVector* pos, VelocityVector* velo) {
 	float x_int = (*pos).x + (*velo).Xvelocity;
 	if (x_int < -1) {
 		pos->x = -1;
@@ -286,7 +286,7 @@ void posChange(PositionVector* pos, VelocityVector* velo) {
 	} else { pos->z = z_int; }
 }
 
-void posChangeSIMD(
+static void posChangeSIMD(
 	const Application* app,
 	int index
 ) {
@@ -328,7 +328,7 @@ void posChangeSIMD(
 	}*/
 }
 
-void veloChange(Application* app, int index, VelocityVector* change) {
+static void veloChange(Application* app, int index, VelocityVector* change) {
 	//constexpr float predictionFactor = app->predictionFactor;
 	constexpr float windtunnel_accel = app->windtunnel_speed;
 	constexpr bool windtunnel = app->windtunnel;
@@ -397,7 +397,7 @@ void veloChange(Application* app, int index, VelocityVector* change) {
 	ref->Zvelocity += change->Zvelocity;
 }
 
-void veloChangeSIMD(
+static void veloChangeSIMD(
 	const Application* app,
 	int index,
 	const VelocityVector* change
@@ -465,7 +465,7 @@ void veloChangeSIMD(
 	//app->velocitiesZ[idx] += change->Zvelocity;
 }
 
-void mouseInteraction(
+static void mouseInteraction(
 	const Application* app,
 	int i,
 	const PositionVector& mouseWorld,
@@ -517,7 +517,7 @@ void predictPositionsSIMD(
 	}
 }
 
-void predictPositionsSIMDv2(
+static void predictPositionsSIMDv2(
 	Application* app,
 	int i_start = 0,
 	int i_end = 0
@@ -544,7 +544,7 @@ void predictPositionsSIMDv2(
 	}
 }
 
-void updatePositionsSIMD(
+static void updatePositionsSIMD(
 	const Application* app,
 	const PositionVector& mouseWorld,
 	bool repelParticles,
