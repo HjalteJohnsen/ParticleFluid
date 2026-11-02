@@ -49,8 +49,8 @@ public:
                 attractParticles,
                 i
             ] {
-                static int* workingIntArray = new int[app_ref->vertexCount] {0};
-                static float* workingFloatArray = new float[app_ref->vertexCount] {0.0f};
+                thread_local int* workingIntArray = new int[app_ref->vertexCount] {0};
+                thread_local float* workingFloatArray = new float[app_ref->vertexCount] {0.0f};
                 workingIntArrays[i] = workingIntArray;
                 workingFloatArrays[i] = workingFloatArray;
                 //int* workingIntArray = new int[app_ref->i_end[i] - app_ref->i_start[i]];
@@ -129,6 +129,7 @@ public:
 
         for (int j = 0; j < app_ref->vertexCount; j++) {
             workingFloatArray[j] = 0;
+            app_ref->sortedVertexDensities[j] = 0;
             app_ref->sortedVertexPressures[j] = 0;
         }
 

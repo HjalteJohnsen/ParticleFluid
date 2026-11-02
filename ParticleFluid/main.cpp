@@ -250,18 +250,6 @@ int main(int argc, char* argv[]) {
 				midPosY[j] = startPosY[j] + startVeloY[j] * s;
 				midPosZ[j] = startPosZ[j] + startVeloZ[j] * s;
 			}
-
-			for (float t : ts) {
-				for (int i = 0; i < app.vertexCount; i++) {
-					app.verticesX[i] = bezierFormula(startPosX[i], midPosX[i], endPosX[i], t);
-					app.verticesY[i] = bezierFormula(startPosY[i], midPosY[i], endPosY[i], t);
-					app.verticesZ[i] = bezierFormula(startPosZ[i], midPosZ[i], endPosZ[i], t);
-				}
-
-				//SDL_GPUFence* fence = app.dataupload(data, gpuBuffers, gpuUploadBuffers, offsets, cycle, 6, dataSizes);
-				//SDL_WaitForGPUFences(app.GPUDevice, true, &fence, 1);
-				//SDL_ReleaseGPUFence(app.GPUDevice, fence);
-			}
 		};
 	}
 	else {
@@ -280,6 +268,26 @@ int main(int argc, char* argv[]) {
 		};
 	}
 	
+	static void (*rendering)();
+
+	if (app.bezier) {
+		rendering = []() {
+			for (float t : ts) {
+				for (int i = 0; i < app.vertexCount; i++) {
+					app.verticesX[i] = bezierFormula(startPosX[i], midPosX[i], endPosX[i], t);
+					app.verticesY[i] = bezierFormula(startPosY[i], midPosY[i], endPosY[i], t);
+					app.verticesZ[i] = bezierFormula(startPosZ[i], midPosZ[i], endPosZ[i], t);
+				}
+
+				app.render();
+			}
+		};
+	}
+	else {
+		rendering = []() {
+			app.render();
+		};
+	}
 
 	// Not yet implemented
 	// static constexpr int dimensions = 3;
@@ -307,6 +315,8 @@ int main(int argc, char* argv[]) {
 			//std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
 			simStep();
 			app.ticks++;
+			//rendering();
+			//app.fps++;
 			//std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
 			//std::this_thread::sleep_for(frametime - (t2 - t1));
 		}
@@ -315,7 +325,7 @@ int main(int argc, char* argv[]) {
 	auto a3 = std::async(std::launch::async, [frametime]() {
 		while (app.run) {
 			std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
-			app.render();
+			rendering();
 			app.fps++;
 			std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
 			std::this_thread::sleep_for(frametime - (t2 - t1));
@@ -373,6 +383,15 @@ int main(int argc, char* argv[]) {
 		}
 		
 		//app.render();
+
+		//std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+		//app.dataupload(data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
+		//
+		//app.render();
+		//app.fps++;
+		//std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
+		//std::this_thread::sleep_for(frametime - (t2 - t1));
+
 
 		SDL_SetWindowTitle(app.mWindow, title.c_str());
 	}
