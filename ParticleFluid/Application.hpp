@@ -25,7 +25,7 @@ struct Application {
 	static constexpr bool SIMD = true;
 	static constexpr int SIMDFactor = 8;
 	//static constexpr bool debug = false;
-	static constexpr bool multithread = false;
+	static constexpr bool multithread = true;
 	static constexpr bool bezier = false;
 
 	int windowWidth = 1300;
