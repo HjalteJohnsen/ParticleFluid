@@ -189,9 +189,6 @@ VelocityVector calculateViscosity(
 );
 
 static VelocityVector calculateDensityGradient(int index, PositionVector* vertex, Application* app, float divisor, float influenceRadius, HashEntry* hashes, int* startIdxs) {
-	if (app->debug) {
-		std::cout << "Computing density gradient:" << std::endl;
-	}
 	const float stepSize = 0.001f;
 
 	PositionVector vertexXCpy = {};
@@ -285,7 +282,10 @@ static __m256 calculateDensitySIMDv4(
 
 	__m256 densities = _mm256_mul_ps(masses, influence);
 
+	//return _mm256_andnot_ps(densities, masterMask);
 	return _mm256_blendv_ps(zeros, densities, masterMask);
+	//return _mm256_blendv_ps(zeros, densities, _mm256_andnot_ps(masterMask, _mm256_set1_ps(-1)));
+	//return _mm256_blendv_ps(zeros, densities, _mm256_andnot_ps(masterMask, _mm256_set1_ps(1)));
 }
 
 static VelocityVectorsSIMD calculatePressureForceSIMDv2(

@@ -4,10 +4,12 @@
 
 #define POSITION_H
 
+#include <chrono>
 #include "structs.hpp"
 #include "Application.hpp"
 #include <stdexcept>
 
+using namespace std::chrono_literals;
 
 static void clearNeighbors(
 	Application* app,
@@ -288,11 +290,18 @@ static void posChange(PositionVector* pos, VelocityVector* velo) {
 
 static void posChangeSIMD(
 	const Application* app,
-	int index
+	int index,
+	std::chrono::nanoseconds deltaTime = 1000000000ns
 ) {
-	float x_int = app->verticesX[index] + app->velocitiesX[index];
-	float y_int = app->verticesY[index] + app->velocitiesY[index];
-	float z_int = app->verticesZ[index] + app->velocitiesZ[index];
+	//float timeScalar = (1000000000.0f)ns / deltaTime;
+	float timeScalar = app->deltaTime * std::chrono::duration<float>(deltaTime).count();
+	float x_int = app->verticesX[index] + (app->velocitiesX[index] * timeScalar);
+	float y_int = app->verticesY[index] + (app->velocitiesY[index] * timeScalar);
+	float z_int = app->verticesZ[index] + (app->velocitiesZ[index] * timeScalar);
+
+	//float x_int = app->verticesX[index] + app->velocitiesX[index];
+	//float y_int = app->verticesY[index] + app->velocitiesY[index];
+	//float z_int = app->verticesZ[index] + app->velocitiesZ[index];
 
 	int idx = index;
 	//int idx = app->hashes[index].index;
@@ -550,7 +559,8 @@ static void updatePositionsSIMD(
 	bool repelParticles,
 	bool attractParticles,
 	const int& i_start = 0,
-	const int& i_end = 0
+	const int& i_end = 0,
+	std::chrono::nanoseconds deltaTime = 1000000000ns
 ) {
 	for (int i = i_start; i <= i_end; i++) {
 		VelocityVector change = { 0.0f, 0.0f, 0.0f };
@@ -603,7 +613,7 @@ static void updatePositionsSIMD(
 
 		mouseInteraction(app, i, mouseWorld, repelParticles, attractParticles);
 
-		posChangeSIMD(app, i);
+		posChangeSIMD(app, i, deltaTime);
 	}
 }
 

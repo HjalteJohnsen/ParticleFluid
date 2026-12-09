@@ -100,12 +100,12 @@ int main(int argc, char* argv[]) {
 	static Uint32 offsets[6] = { 0, 0, 0, 0, 0, 0 };
 
 	static Uint32 dataSizes[6] = {
-		sizeof(float) * app.vertexCount, 
-		sizeof(float) * app.vertexCount, 
-		sizeof(float) * app.vertexCount, 
-		sizeof(float) * app.vertexCount, 
-		sizeof(float) * app.vertexCount,
-		sizeof(float) * app.vertexCount 
+		sizeof(float) * app.particleCount, 
+		sizeof(float) * app.particleCount, 
+		sizeof(float) * app.particleCount, 
+		sizeof(float) * app.particleCount, 
+		sizeof(float) * app.particleCount,
+		sizeof(float) * app.particleCount 
 	};
 
 	static void* mappedUploadBuffers[6];
@@ -145,25 +145,25 @@ int main(int argc, char* argv[]) {
 	static float* endVeloZ = nullptr;
 
 	if (app.bezier) {
-		startPosX = new float[app.vertexCount] {};
-		startPosY = new float[app.vertexCount] {};
-		startPosZ = new float[app.vertexCount] {};
+		startPosX = new float[app.particleCount] {};
+		startPosY = new float[app.particleCount] {};
+		startPosZ = new float[app.particleCount] {};
 
-		midPosX = new float[app.vertexCount] {};
-		midPosY = new float[app.vertexCount] {};
-		midPosZ = new float[app.vertexCount] {};
+		midPosX = new float[app.particleCount] {};
+		midPosY = new float[app.particleCount] {};
+		midPosZ = new float[app.particleCount] {};
 
-		endPosX = new float[app.vertexCount] {};
-		endPosY = new float[app.vertexCount] {};
-		endPosZ = new float[app.vertexCount] {};
+		endPosX = new float[app.particleCount] {};
+		endPosY = new float[app.particleCount] {};
+		endPosZ = new float[app.particleCount] {};
 
-		startVeloX = new float[app.vertexCount] {};
-		startVeloY = new float[app.vertexCount] {};
-		startVeloZ = new float[app.vertexCount] {};
+		startVeloX = new float[app.particleCount] {};
+		startVeloY = new float[app.particleCount] {};
+		startVeloZ = new float[app.particleCount] {};
 
-		endVeloX = new float[app.vertexCount] {};
-		endVeloY = new float[app.vertexCount] {};
-		endVeloZ = new float[app.vertexCount] {};
+		endVeloX = new float[app.particleCount] {};
+		endVeloY = new float[app.particleCount] {};
+		endVeloZ = new float[app.particleCount] {};
 	}
 
 	static void (*updateParticles)();
@@ -217,7 +217,7 @@ int main(int argc, char* argv[]) {
 	// Bezier selection
 	if (app.bezier) {
 		simStep = []() {
-			for (int k = 0; k < app.vertexCount; k++) {
+			for (int k = 0; k < app.particleCount; k++) {
 				startPosX[k] = app.verticesX[k];
 				startPosY[k] = app.verticesY[k];
 				startPosZ[k] = app.verticesZ[k];
@@ -227,9 +227,17 @@ int main(int argc, char* argv[]) {
 				startVeloZ[k] = app.velocitiesZ[k];
 			}
 
+			std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+
 			updateParticles();
 
-			for (int k = 0; k < app.vertexCount; k++) {
+			std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
+
+			auto deltaTime = t2 - t1;
+
+			updatePositionsSIMD(&app, mouseWorld, repelParticles, attractParticles, 0, app.particleCount, deltaTime);
+
+			for (int k = 0; k < app.particleCount; k++) {
 				endPosX[k] = app.verticesX[k];
 				endPosY[k] = app.verticesY[k];
 				endPosZ[k] = app.verticesZ[k];
@@ -238,7 +246,7 @@ int main(int argc, char* argv[]) {
 				endVeloY[k] = app.velocitiesY[k];
 				endVeloZ[k] = app.velocitiesZ[k];
 			}
-			for (int j = 0; j < app.vertexCount; j++) {
+			for (int j = 0; j < app.particleCount; j++) {
 				float s = computeIntersectionScalar(
 					startPosX[j], startPosY[j], startPosZ[j],
 					endPosX[j], endPosY[j], endPosZ[j],
@@ -258,7 +266,15 @@ int main(int argc, char* argv[]) {
 			SDL_WaitForGPUFences(app.GPUDevice, true, &fence, 1);
 			SDL_ReleaseGPUFence(app.GPUDevice, fence);*/
 
+			std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
+
 			updateParticles();
+
+			std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
+
+			auto deltaTime = t2 - t1;
+
+			updatePositionsSIMD(&app, mouseWorld, repelParticles, attractParticles, 0, app.particleCount, deltaTime);
 
 			//app.dataupload(data, gpuBuffers, gpuUploadBuffers, mappedUploadBuffers, offsets, cycle, 6, dataSizes);
 
@@ -273,7 +289,7 @@ int main(int argc, char* argv[]) {
 	if (app.bezier) {
 		rendering = []() {
 			for (float t : ts) {
-				for (int i = 0; i < app.vertexCount; i++) {
+				for (int i = 0; i < app.particleCount; i++) {
 					app.verticesX[i] = bezierFormula(startPosX[i], midPosX[i], endPosX[i], t);
 					app.verticesY[i] = bezierFormula(startPosY[i], midPosY[i], endPosY[i], t);
 					app.verticesZ[i] = bezierFormula(startPosZ[i], midPosZ[i], endPosZ[i], t);
@@ -308,18 +324,21 @@ int main(int argc, char* argv[]) {
 			app.fps = 0;
 			app.ticks = 0;
 		}
+		return true;
 		});
 
 	auto a2 = std::async(std::launch::async, [frametime]() {
 		while (app.run) {
 			//std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
 			simStep();
+			//app.dataupload(data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
 			app.ticks++;
 			//rendering();
 			//app.fps++;
 			//std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
 			//std::this_thread::sleep_for(frametime - (t2 - t1));
 		}
+		return true;
 	});
 
 	auto a3 = std::async(std::launch::async, [frametime]() {
@@ -330,6 +349,7 @@ int main(int argc, char* argv[]) {
 			std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
 			std::this_thread::sleep_for(frametime - (t2 - t1));
 		}
+		return true;
 	});
 
 	auto a4 = std::async(std::launch::async, [frametime]() {
@@ -339,18 +359,26 @@ int main(int argc, char* argv[]) {
 			std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
 			std::this_thread::sleep_for(frametime - (t2 - t1));
 		}
+		return true;
 	});
 
-	while (app.run) {
-		//auto a1 = std::async(std::launch::async, &Application::dataupload, &app, data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
-		//app.dataupload(data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
-		
+	while (app.run) {		
 		while (SDL_PollEvent(&event)) {
 			if (event.type == SDL_EVENT_QUIT) {
 				app.run = false;
 				threads.stop_.store(true);
 				threads.controllerDone.arrive_and_drop();
-				goto app_termination;
+				while (true) {
+					if (a1.get() and a2.get() and a3.get() and a4.get()) {
+						break;
+					}
+				}
+				for (auto& thread : threads.threads_) {
+				//	if (thread.joinable()) {
+						thread.join();
+				//	}
+				}
+				break;
 			}
 			if (event.type == SDL_EVENT_KEY_DOWN) {
 
@@ -362,16 +390,10 @@ int main(int argc, char* argv[]) {
 				mouseWorld.z = 0.0f;
 				continue;
 			}
-			if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+			if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN or event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
 				mouseButtons = SDL_GetMouseState(&mouseX, &mouseY);
 				repelParticles = (mouseButtons & SDL_BUTTON_LMASK) != 0;
 				attractParticles = (mouseButtons & SDL_BUTTON_RMASK) != 0;
-				continue;
-			}
-			if (event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
-				mouseButtons = SDL_GetMouseState(&mouseX, &mouseY);
-				repelParticles = false;
-				attractParticles = false;
 				continue;
 			}
 			if (event.type == SDL_EVENT_WINDOW_RESIZED) {
@@ -380,23 +402,20 @@ int main(int argc, char* argv[]) {
 				app.windowWidth = windowWidth;
 				continue;
 			}
+			
 		}
 		
-		//app.render();
-
-		//std::chrono::steady_clock::time_point t1 = std::chrono::steady_clock::now();
 		//app.dataupload(data, mappedUploadBuffers, source, destination, cycle, 6, dataSizes);
 		//
+		//updateParticles();
+
 		//app.render();
 		//app.fps++;
-		//std::chrono::steady_clock::time_point t2 = std::chrono::steady_clock::now();
-		//std::this_thread::sleep_for(frametime - (t2 - t1));
-
 
 		SDL_SetWindowTitle(app.mWindow, title.c_str());
 	}
 
-	app_termination:
+	//app_termination:
 	if (app.bezier) {
 		delete[] startPosX;
 		delete[] startPosY;

@@ -24,8 +24,8 @@ struct Application {
 	static constexpr bool gpu_compute = false;
 	static constexpr bool SIMD = true;
 	static constexpr int SIMDFactor = 8;
-	static constexpr bool debug = false;
-	static constexpr bool multithread = true;
+	//static constexpr bool debug = false;
+	static constexpr bool multithread = false;
 	static constexpr bool bezier = false;
 
 	int windowWidth = 1300;
@@ -46,30 +46,30 @@ struct Application {
 
 
 	// Simulation settings
-	static constexpr Uint32 vertexCount = 100000;
+	static constexpr Uint32 particleCount = 10000;
 	
 	// Influence radius is directly related to the inverse of this value
-	static constexpr Uint64 gridDivisor = 150;
+	static constexpr Uint64 gridDivisor = 30;
 	
 	VelocityVector gravity = { 0.0000000f, -0.000000f, 0.0f };
 	static constexpr float pressureMultiplierFactor = 0.000005f;
 
 	// Not yet implemented
-	static constexpr float nearPressureMultiplierFactor = 0.0001f;
+	static constexpr float nearPressureMultiplierFactor = 0.00005f;
 	
-	static constexpr float viscosityForceFactor = 3.0f;
+	static constexpr float viscosityForceFactor = 1.1f;
 	static constexpr float interactionRadiusFactor = 0.12f;
-	static constexpr float interactionStrengthFactor = 60.00f;
-	static constexpr float collisionLossFactor = 0.10f;
+	static constexpr float interactionStrengthFactor = 20.00f;
+	static constexpr float collisionLossFactor = 0.1f;
 	static constexpr float epsilon = 0.1f;
-	static constexpr float deltaTime = 1.0f;
-	static constexpr float predictionFactor = 0.6f;
+	static constexpr float deltaTime = 300.0f;
+	static constexpr float predictionFactor = 0.3f;
 
 	// Target density parameters
 	// Some factor times the density of an isolated particle
 	// Using "densitySmoothing" function
 	static constexpr float distance = 0.0f;
-	static constexpr float localParticleCount = 0.0f;
+	static constexpr float localParticleCount = 1.0f;
 
 
 
@@ -128,8 +128,8 @@ struct Application {
 	ThreadPool pool;
 	//Threading threads;
 
-	int particles_per_thread = (vertexCount - (vertexCount % thread_divisor)) / thread_divisor;
-	int cells_per_thread = (vertexCount - (cellCount % thread_divisor)) / thread_divisor;
+	int particles_per_thread = (particleCount - (particleCount % thread_divisor)) / thread_divisor;
+	int cells_per_thread = (particleCount - (cellCount % thread_divisor)) / thread_divisor;
 
 	int* cellStart = new int[thread_divisor] {-1};
 	int* cellEnd = new int[thread_divisor] {-1};
@@ -137,13 +137,13 @@ struct Application {
 	int* i_end = new int[thread_divisor] {-1};
 
 	// Vertex info non_SIMD
-	PositionVector* vertices = new PositionVector[vertexCount]{};
-	PositionVector* predVertices = new PositionVector[vertexCount]{};
-	PositionVector* startVertices = new PositionVector[vertexCount]{};
-	VelocityVector* velocities = new VelocityVector[vertexCount]{};
-	Properties* properties = new Properties[vertexCount]{};
-	HashEntry* hashes = new HashEntry[vertexCount]{};
-	HashEntry* sortedHashes = new HashEntry[vertexCount]{};
+	PositionVector* vertices = new PositionVector[particleCount]{};
+	PositionVector* predVertices = new PositionVector[particleCount]{};
+	PositionVector* startVertices = new PositionVector[particleCount]{};
+	VelocityVector* velocities = new VelocityVector[particleCount]{};
+	Properties* properties = new Properties[particleCount]{};
+	HashEntry* hashes = new HashEntry[particleCount]{};
+	HashEntry* sortedHashes = new HashEntry[particleCount]{};
 	int* startIdxs = new int[3 * cellCount] {-1};
 	int* endIdxs = new int[3 * cellCount] {-1};
 
@@ -151,8 +151,8 @@ struct Application {
 
 	// SIMD meta info
 	const __m256i SIMDindices = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
-	const int simdCount = vertexCount / SIMDFactor;
-	const int simdRemainder = vertexCount % SIMDFactor;
+	const int simdCount = particleCount / SIMDFactor;
+	const int simdRemainder = particleCount % SIMDFactor;
 	const int simdSum = (simdRemainder > 0) ? simdCount + 1 : simdCount;
 
 	//int* thread_id_map = new int[vertexCount];
@@ -160,83 +160,83 @@ struct Application {
 
 	// Primitive vertex info SIMD
 	// Positions
-	float* verticesX = new float[vertexCount] {-1.0f};
-	float* verticesY = new float[vertexCount] {-1.0f};
-	float* verticesZ = new float[vertexCount] {-1.0f};
+	float* verticesX = new float[particleCount] {-1.0f};
+	float* verticesY = new float[particleCount] {-1.0f};
+	float* verticesZ = new float[particleCount] {-1.0f};
 
-	float* sortedVerticesX = new float[vertexCount] {-1.0f};
-	float* sortedVerticesY = new float[vertexCount] {-1.0f};
-	float* sortedVerticesZ = new float[vertexCount] {-1.0f};
+	float* sortedVerticesX = new float[particleCount] {-1.0f};
+	float* sortedVerticesY = new float[particleCount] {-1.0f};
+	float* sortedVerticesZ = new float[particleCount] {-1.0f};
 
 	// Predicted Positions
-	float* predVerticesX = new float[vertexCount] {-1.0f};
-	float* predVerticesY = new float[vertexCount] {-1.0f};
-	float* predVerticesZ = new float[vertexCount] {-1.0f};
+	float* predVerticesX = new float[particleCount] {-1.0f};
+	float* predVerticesY = new float[particleCount] {-1.0f};
+	float* predVerticesZ = new float[particleCount] {-1.0f};
 
 	// Sorted Predicted Positions
-	float* sortedPredVerticesX = new float[vertexCount] {-1.0f};
-	float* sortedPredVerticesY = new float[vertexCount] {-1.0f};
-	float* sortedPredVerticesZ = new float[vertexCount] {-1.0f};
+	float* sortedPredVerticesX = new float[particleCount] {-1.0f};
+	float* sortedPredVerticesY = new float[particleCount] {-1.0f};
+	float* sortedPredVerticesZ = new float[particleCount] {-1.0f};
 
 	// Start Positions
-	float* startVerticesX = new float[vertexCount] {-1.0f};
-	float* startVerticesY = new float[vertexCount] {-1.0f};
-	float* startVerticesZ = new float[vertexCount] {-1.0f};
+	float* startVerticesX = new float[particleCount] {-1.0f};
+	float* startVerticesY = new float[particleCount] {-1.0f};
+	float* startVerticesZ = new float[particleCount] {-1.0f};
 
 	// Cell Coordinates
-	int* cellCoordX = new int[vertexCount] {-1};
-	int* cellCoordY = new int[vertexCount] {-1};
-	int* cellCoordZ = new int[vertexCount] {-1};
+	int* cellCoordX = new int[particleCount] {-1};
+	int* cellCoordY = new int[particleCount] {-1};
+	int* cellCoordZ = new int[particleCount] {-1};
 
 	// Sorted Cell Coordinates
-	int* sortedCellCoordX = new int[vertexCount] {-1};
-	int* sortedCellCoordY = new int[vertexCount] {-1};
-	int* sortedCellCoordZ = new int[vertexCount] {-1};
+	int* sortedCellCoordX = new int[particleCount] {-1};
+	int* sortedCellCoordY = new int[particleCount] {-1};
+	int* sortedCellCoordZ = new int[particleCount] {-1};
 
 	// Velocities
-	float* velocitiesX = new float[vertexCount] {-1.0f};
-	float* velocitiesY = new float[vertexCount] {-1.0f};
-	float* velocitiesZ = new float[vertexCount] {-1.0f};
+	float* velocitiesX = new float[particleCount] {-1.0f};
+	float* velocitiesY = new float[particleCount] {-1.0f};
+	float* velocitiesZ = new float[particleCount] {-1.0f};
 
-	float* sortedVelocitiesX = new float[vertexCount] {-1.0f};
-	float* sortedVelocitiesY = new float[vertexCount] {-1.0f};
-	float* sortedVelocitiesZ = new float[vertexCount] {-1.0f};
+	float* sortedVelocitiesX = new float[particleCount] {-1.0f};
+	float* sortedVelocitiesY = new float[particleCount] {-1.0f};
+	float* sortedVelocitiesZ = new float[particleCount] {-1.0f};
 
 	// Properties
-	float* vertexDensities = new float[vertexCount] {-1.0f};
-	float* vertexPressures = new float[vertexCount] {-1.0f};
-	float* vertexMasses = new float[vertexCount] {-1.0f};
+	float* vertexDensities = new float[particleCount] {-1.0f};
+	float* vertexPressures = new float[particleCount] {-1.0f};
+	float* vertexMasses = new float[particleCount] {-1.0f};
 
 	// Sorted Pressure X,Y,Z components
-	float* sortedPressureX = new float[vertexCount] {-1.0f};
-	float* sortedPressureY = new float[vertexCount] {-1.0f};
-	float* sortedPressureZ = new float[vertexCount] {-1.0f};
+	float* sortedPressureX = new float[particleCount] {-1.0f};
+	float* sortedPressureY = new float[particleCount] {-1.0f};
+	float* sortedPressureZ = new float[particleCount] {-1.0f};
 
 	// Sorted Viscosity X,Y,Z components
-	float* sortedViscosityX = new float[vertexCount] {-1.0f};
-	float* sortedViscosityY = new float[vertexCount] {-1.0f};
-	float* sortedViscosityZ = new float[vertexCount] {-1.0f};
+	float* sortedViscosityX = new float[particleCount] {-1.0f};
+	float* sortedViscosityY = new float[particleCount] {-1.0f};
+	float* sortedViscosityZ = new float[particleCount] {-1.0f};
 
 	// Sorted Properties
-	float* sortedVertexDensities = new float[vertexCount] {-1.0f};
-	float* sortedVertexPressures = new float[vertexCount] {-1.0f};
+	float* sortedVertexDensities = new float[particleCount] {-1.0f};
+	float* sortedVertexPressures = new float[particleCount] {-1.0f};
 
 	// Hashes
-	int* hashValues = new int[vertexCount] {-1};
-	int* hashIndices = new int[vertexCount] {-1};
+	int* hashValues = new int[particleCount] {-1};
+	int* hashIndices = new int[particleCount] {-1};
 
-	int* sortedHashValues = new int[vertexCount] {-1};
-	int* sortedHashIndices = new int[vertexCount] {-1};
+	int* sortedHashValues = new int[particleCount] {-1};
+	int* sortedHashIndices = new int[particleCount] {-1};
 
-	NeighborhoodSearch* cellData = new NeighborhoodSearch[vertexCount]{};
-	int* indices = new int[vertexCount] {-1};
+	NeighborhoodSearch* cellData = new NeighborhoodSearch[particleCount]{};
+	int* indices = new int[particleCount] {-1};
 
-	static constexpr Uint32 vertexSize = vertexCount * sizeof(PositionVector);
-	static constexpr Uint32 velocitySize = vertexCount * sizeof(VelocityVector);
+	static constexpr Uint32 vertexSize = particleCount * sizeof(PositionVector);
+	static constexpr Uint32 velocitySize = particleCount * sizeof(VelocityVector);
 
-	float* densities = new float[vertexCount] {-1.0f};
-	VelocityVector* pressureForces = new VelocityVector[vertexCount] {};
-	VelocityVector* viscosityForces = new VelocityVector[vertexCount] {};
+	float* densities = new float[particleCount] {-1.0f};
+	VelocityVector* pressureForces = new VelocityVector[particleCount] {};
+	VelocityVector* viscosityForces = new VelocityVector[particleCount] {};
 
 
 	// Render stuff
@@ -301,7 +301,7 @@ struct Application {
 		SDL_GPUTransferBuffer** gpuUploadBuffers[6] = { &vertexXUpload, &vertexYUpload, &vertexZUpload, &velocityXUpload, &velocityYUpload, &velocityZUpload };
 		bool cycle[6] = { true, true, true, true, true, true };
 		Uint32 offsets[6] = { 0, 0, 0, 0, 0, 0 };
-		Uint32 dataSizes[6] = { sizeof(float) * vertexCount, sizeof(float) * vertexCount, sizeof(float) * vertexCount, sizeof(float) * vertexCount, sizeof(float) * vertexCount, sizeof(float) * vertexCount };
+		Uint32 dataSizes[6] = { sizeof(float) * particleCount, sizeof(float) * particleCount, sizeof(float) * particleCount, sizeof(float) * particleCount, sizeof(float) * particleCount, sizeof(float) * particleCount };
 		const char* names[6] = {"X", "Y", "Z", "vX", "vY", "vZ"};
 		SDL_GPUTransferBufferUsage usages[6] = { SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD };
 
@@ -312,7 +312,7 @@ struct Application {
 		fragmentShader = vertex_fragment_shader();
 		renderPipeline = createRenderPipeline();
 		
-		for (int i = 0; i < vertexCount; i++) {
+		for (int i = 0; i < particleCount; i++) {
 			float x = randZeroToOne();
 			float y = randZeroToOne();
 			float z = 0; //randZeroToOne();
@@ -343,7 +343,7 @@ struct Application {
 		}
 
 		// Multithreading load balancing across threads
-			int remainingParticles = (vertexCount - (particles_per_thread * thread_divisor));
+			int remainingParticles = (particleCount - (particles_per_thread * thread_divisor));
 			int remainingCells = (cellCount - (cells_per_thread * thread_divisor));
 			for (int i = 0; i < thread_divisor; i++) {
 				i_start[i] = i * particles_per_thread;
@@ -364,38 +364,50 @@ struct Application {
 				}
 			}
 			
+			i_start[0] = 0;
+			cellStart[0] = 0;
+			
 			//for (int i = 0; i < thread_divisor; i++) {
 			//	thread_id_map[i_start[i]] = i;
 			//}
 
 			// Validation Loop
 			for (int i = 0; i < thread_divisor; i++) {
-				if (i == 0) { 
-					if (i_start[i] != 0) {
-						exit(1);
-					}
+				if (thread_divisor == 1) {
+					i_end[0] = particleCount - 1;
+					break;
+				}
+
+				if (i == 0) {
+
+				}
+
+				if (i > 0 && i < thread_divisor - 1) {
 					if (i_end[i] != i_start[i + 1] - 1) {
+						std::cout << "i_start[" << i << "]: " << i_start[i] << " i_end[" << i << "]: " << i_end[i] << "\n";
 						exit(1);
 					}
 					if (cellEnd[i] != cellStart[i + 1] - 1) {
+						std::cout << "cellStart[" << i << "]: " << cellStart[i] << " cellEnd[" << i << "]: " << cellEnd[i] << "\n";
 						exit(1);
 					}
-					continue;
 				}
 
 				if (i == thread_divisor - 1) {
-					if (i_end[i] != vertexCount - 1) {
-						exit(1);
-					}
+					i_end[i] = particleCount;
+					cellEnd[i] = cellCount;
+					break;
 				}
 
-				if (i_end[i - 1] != i_start[i] - 1) {
-					exit(1);
-				}
+				//if (i_end[i - 1] != i_start[i] - 1) {
+				//	std::cout << "i_start[" << i << "]: " << i_start[i] << " i_end[" << i << "]: " << i_end[i] << "\n";
+				//	exit(1);
+				//}
 
-				if (cellEnd[i - 1] != cellStart[i] - 1) {
-					exit(1);
-				}
+				//if (cellEnd[i - 1] != cellStart[i] - 1) {
+				//	std::cout << "cellStart[" << i << "]: " << cellStart[i] << " cellEnd[" << i << "]: " << cellEnd[i] << "\n";
+				//	exit(1);
+				//}
 			}
 
 		// Neighborhood search
@@ -857,7 +869,7 @@ struct Application {
 
 		SDL_BindGPUVertexBuffers(pass, 0, bindings, 6);
 
-		SDL_DrawGPUPrimitives(pass, vertexCount, 1, 0, 0);
+		SDL_DrawGPUPrimitives(pass, particleCount, 1, 0, 0);
 
 		SDL_EndGPURenderPass(pass);
 

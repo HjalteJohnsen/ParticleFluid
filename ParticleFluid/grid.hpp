@@ -198,8 +198,8 @@ static __m256i computeGridHashkeySIMD(
 	//__m256i primeThree = _mm256_set1_epi32(7);
 
 	//__m256i x = _mm256_mullo_epi32(coords->x, primeOne);
-	//__m256i y = _mm256_mullo_epi32(coords->y, primeTwo);
-	//__m256i z = _mm256_mullo_epi32(coords->z, primeThree);
+	//__m256i y = _mm256_mullo_epi32(coords->y, _mm256_mul_epi32(primeOne, primeTwo));
+	//__m256i z = _mm256_mullo_epi32(coords->z, _mm256_mul_epi32(_mm256_mul_epi32(primeOne, primeTwo), primeThree));
 
 	__m256i res = _mm256_add_epi32(_mm256_add_epi32(x, y), z);
 
@@ -363,7 +363,7 @@ static void computeEndIdxs(
 		//	continue;
 		//}
 
-		[[unlikely]] if ((i == (app->vertexCount - 1)) ) {
+		[[unlikely]] if ((i == (app->particleCount - 1)) ) {
 			app->endIdxs[hash] = i;
 			continue;
 		}
@@ -388,7 +388,7 @@ static void computeEndIdxsv2(
 		//	continue;
 		//}
 
-		[[unlikely]] if (i == (app->vertexCount - 1)) {
+		[[unlikely]] if (i == (app->particleCount - 1)) {
 			app->endIdxs[app->sortedHashValues[i]] = i;
 			continue;
 		}
@@ -426,7 +426,7 @@ static void computeStartIdxsSIMD(
 	int cellEnd = 0
 ) {
 	if (!app->multithread) {
-		i_end = app->vertexCount;
+		i_end = app->particleCount;
 		cellEnd = app->cellCount;
 		for (int i = cellStart; i < cellEnd; i++) {
 			app->startIdxs[i] = -1;

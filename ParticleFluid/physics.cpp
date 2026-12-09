@@ -176,7 +176,7 @@ VelocityVector calculateViscosity(
 			continue;
 		}
 
-		for (int i = 0; i < app->vertexCount; i++) {
+		for (int i = 0; i < app->particleCount; i++) {
 		//for (int i = startIdx; i < endIdx; i++) {
 			//int particleIndex = app->indices[i];
 			int particleIndex = i;

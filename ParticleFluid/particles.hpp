@@ -13,6 +13,7 @@
 #include <chrono>
 #include <assert.h>
 #include <cstdlib>
+#include <chrono>
 #include "structs.hpp"
 #include "threading.hpp"
 #include "physics.hpp"
@@ -44,14 +45,16 @@ void updateDensitiesSIMD(
 			__m256i endIndex = _mm256_set1_epi32(endIdx);
 
 			for (int l = startIdx + acc; l <= endIdx; l += app.SIMDFactor) {
-				
+				//if (particleIndex == 57) {
+				//	printf("hi");
+				//}
 				__m256i particleIndices = _mm256_add_epi32(_mm256_set1_epi32(l), app.SIMDindices);
 
 				__m256i temp_mask1 = _mm256_cmpgt_epi32(endIndex, particleIndices);
 				__m256i temp_mask2 = _mm256_cmpeq_epi32(endIndex, particleIndices);
 				
 				__m256i mask = _mm256_or_si256(temp_mask1, temp_mask2);
-				//__m256i mask = temp_mask1;
+				//mask = temp_mask1;
 
 				__m256 xs = _mm256_maskload_ps(&app.sortedPredVerticesX[l], mask);
 				__m256 ys = _mm256_maskload_ps(&app.sortedPredVerticesY[l], mask);
@@ -67,9 +70,12 @@ void updateDensitiesSIMD(
 
 				__m256 dstSquared = _mm256_add_ps(_mm256_add_ps(deltaSquaredXs, deltaSquaredYs), deltaSquaredZs);
 
-				__m256 cmpMask = _mm256_cmp_ps(dstSquared, app.influenceRadiusSqVec, _CMP_LE_OQ);
+				//__m256 cmpMask = _mm256_set1_ps(1.0f);
+				//__m256 cmpMask = _mm256_cmp_ps(dstSquared, app.influenceRadiusSqVec, _CMP_LE_OQ);
+				__m256 cmpMask = _mm256_and_ps(_mm256_cmp_ps(dstSquared, app.influenceRadiusSqVec, _CMP_LE_OQ), _mm256_cvtepi32_ps(mask));
 				
 				__m256 densities = calculateDensitySIMDv4(app, dstSquared, cmpMask, app.zeros, app.masses);
+				//__m256 densities = calculateDensitySIMDv4(app, dstSquared, _mm256_cvtepi32_ps(mask), app.zeros, app.masses);
 			
 				// SIMD impl
 				//if (app.multithread) {
@@ -78,23 +84,25 @@ void updateDensitiesSIMD(
 				//else {
 				//	_mm256_maskstore_ps(&app.sortedVertexDensities[l], mask, _mm256_add_ps(_mm256_maskload_ps(&app.sortedVertexDensities[l], mask), densities));
 				//}				
-				_mm256_maskstore_ps(&workingFloatArray[l], mask, _mm256_add_ps(_mm256_maskload_ps(&workingFloatArray[l], mask), densities));
+				//_mm256_maskstore_ps(&workingFloatArray[l], _mm256_cvtps_epi32(cmpMask), _mm256_add_ps(_mm256_maskload_ps(&workingFloatArray[l], _mm256_cvtps_epi32(cmpMask)), densities));
 				//acc++;
 
-				//dRefAcc = _mm256_add_ps(dRefAcc, densities);
+				dRefAcc = _mm256_add_ps(dRefAcc, densities);
 			}
 		}
 
 		// Scalar impl
-		//app.sortedVertexDensities[particleIndex] = hsum_256_ps(dRefAcc);
-		//std::cout << hsum_256_ps(dRefAcc) << std::endl;
+		app.sortedVertexDensities[particleIndex] = hsum_256_ps(dRefAcc);
+		//printf("Particle Index: %i Density: %f \n", particleIndex, hsum_256_ps(dRefAcc));
 	}
+	//exit(0);
 }
 
 void updateGradientVectorsSIMD(
 	const Application& app,
 	const int i_start,
-	const int i_end
+	const int i_end,
+	float* workingFloatArray
 ) {
 	const __m256 ones = _mm256_set1_ps(1.0f);
 
@@ -108,7 +116,7 @@ void updateGradientVectorsSIMD(
 	thread_local VelocityVectorsSIMD pAcc;
 	thread_local VelocityVectorsSIMD vAcc;
 
-	for (int particleIndex = i_start; particleIndex <= i_end && particleIndex < app.vertexCount; particleIndex++) {
+	for (int particleIndex = i_start; particleIndex <= i_end && particleIndex < app.particleCount; particleIndex++) {
 
 		pAcc.x = _mm256_set1_ps(0.0f);
 		pAcc.y = _mm256_set1_ps(0.0f);
@@ -156,12 +164,8 @@ void updateGradientVectorsSIMD(
 				__m256i temp_mask2 = _mm256_cmpeq_epi32(endIndex, particleIndices);
 
 				__m256i notSameParticle = _mm256_andnot_si256(_mm256_cmpeq_epi32(indices, particleIndices), _mm256_set1_epi32(-1));
-				//unsigned bitmask = _mm256_movemask_epi8(notSameParticle);
-				//bitmask = ~bitmask;
-				//notSameParticle = reinterpret_cast<__m256i>(~bitmask);
 
 				__m256i mask = _mm256_and_si256(_mm256_or_si256(temp_mask1, temp_mask2), notSameParticle);
-				//__m256i mask = temp_mask1;
 				
 				__m256 densities = _mm256_maskload_ps(&app.sortedVertexDensities[l], mask);
 
@@ -221,6 +225,10 @@ void updateGradientVectorsSIMD(
 				//_mm256_maskstore_ps(&app.sortedPressureY[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedPressureY[l], _mm256_cvtps_epi32(masterMask)), pRes.y));
 				//_mm256_maskstore_ps(&app.sortedPressureZ[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedPressureZ[l], _mm256_cvtps_epi32(masterMask)), pRes.z));
 
+				//_mm256_maskstore_ps(&workingFloatArray[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedPressureX[l], _mm256_cvtps_epi32(masterMask)), pRes.x));
+				//_mm256_maskstore_ps(&workingFloatArray[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedPressureY[l], _mm256_cvtps_epi32(masterMask)), pRes.y));
+				//_mm256_maskstore_ps(&workingFloatArray[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedPressureZ[l], _mm256_cvtps_epi32(masterMask)), pRes.z));
+
 				pAcc.x = _mm256_sub_ps(pAcc.x, pRes.x);
 				pAcc.y = _mm256_sub_ps(pAcc.y, pRes.y);
 				pAcc.z = _mm256_sub_ps(pAcc.z, pRes.z);
@@ -245,9 +253,13 @@ void updateGradientVectorsSIMD(
 				//_mm256_maskstore_ps(&app.sortedViscosityY[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedViscosityY[l], _mm256_cvtps_epi32(masterMask)), vRes.y));
 				//_mm256_maskstore_ps(&app.sortedViscosityZ[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedViscosityZ[l], _mm256_cvtps_epi32(masterMask)), vRes.z));
 
-				//vAcc.x = _mm256_sub_ps(vAcc.x, vRes.x);
-				//vAcc.y = _mm256_sub_ps(vAcc.y, vRes.y);
-				//vAcc.z = _mm256_sub_ps(vAcc.z, vRes.z);
+				//_mm256_maskstore_ps(&workingFloatArray[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedViscosityX[l], _mm256_cvtps_epi32(masterMask)), vRes.x));
+				//_mm256_maskstore_ps(&workingFloatArray[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedViscosityY[l], _mm256_cvtps_epi32(masterMask)), vRes.y));
+				//_mm256_maskstore_ps(&workingFloatArray[l], _mm256_cvtps_epi32(masterMask), _mm256_add_ps(_mm256_maskload_ps(&app.sortedViscosityZ[l], _mm256_cvtps_epi32(masterMask)), vRes.z));
+
+				vAcc.x = _mm256_sub_ps(vAcc.x, vRes.x);
+				vAcc.y = _mm256_sub_ps(vAcc.y, vRes.y);
+				vAcc.z = _mm256_sub_ps(vAcc.z, vRes.z);
 				//acc++;
 			}
 		}
@@ -257,16 +269,15 @@ void updateGradientVectorsSIMD(
 		app.pressureForces[app.indices[particleIndex]].Yvelocity = hsum_256_ps(pAcc.y);
 		app.pressureForces[app.indices[particleIndex]].Zvelocity = hsum_256_ps(pAcc.z);
 
-		//app.viscosityForces[app.indices[particleIndex]].Xvelocity = -hsum_256_ps(vAcc.x);
-		//app.viscosityForces[app.indices[particleIndex]].Yvelocity = -hsum_256_ps(vAcc.y);
-		//app.viscosityForces[app.indices[particleIndex]].Zvelocity = -hsum_256_ps(vAcc.z);
+		app.viscosityForces[app.indices[particleIndex]].Xvelocity = -hsum_256_ps(vAcc.x);
+		app.viscosityForces[app.indices[particleIndex]].Yvelocity = -hsum_256_ps(vAcc.y);
+		app.viscosityForces[app.indices[particleIndex]].Zvelocity = -hsum_256_ps(vAcc.z);
 
 		//pAccS[particleIndex].x = pAcc.x;
 		//pAccS[particleIndex].y = pAcc.y;
 		//pAccS[particleIndex].z = pAcc.z;
 		//vAccS[particleIndex] = vAcc;
 	}
-	
 }
 
 void updateAppStruct(
@@ -298,45 +309,45 @@ void singleThreadedParticleCompute(
 	bool repelParticles,
 	bool attractParticles
 ) {
-	predictPositionsSIMD(app, 0, app->vertexCount);
+	predictPositionsSIMD(app, 0, app->particleCount);
 
-	computeArrayOfHashesSIMD(app, 0, app->vertexCount);
+	computeArrayOfHashesSIMD(app, 0, app->particleCount);
 
-	for (int i = 0; i < app->vertexCount; i++) {
+	for (int i = 0; i < app->particleCount; i++) {
 		app->indices[i] = i;
 	}
 
 	std::sort(
 		app->indices,
-		app->indices + app->vertexCount,
+		app->indices + app->particleCount,
 		[app](const int& a, const int& b) {
 			return app->hashValues[a] < app->hashValues[b];
 		}
 	);
 
-	updateAppStruct(app, 0, app->vertexCount);
+	updateAppStruct(app, 0, app->particleCount);
 
-	computeStartIdxs(app, 0, app->vertexCount);
+	computeStartIdxs(app, 0, app->particleCount);
 
-	computeEndIdxs(app, 0, app->vertexCount);
+	computeEndIdxs(app, 0, app->particleCount);
 
 	//for (int i = 0; i < app->vertexCount; i++) {
 	//	prepareNeighborsNonSIMD(app, i);
 	//}
 	
-	prepareNeighborsSIMD(app, 0, app->vertexCount);
+	prepareNeighborsSIMD(app, 0, app->particleCount);
 
-	for (int i = 0; i < app->vertexCount; i++) {
+	for (int i = 0; i < app->particleCount; i++) {
 		app->sortedVertexDensities[i] = calculateDensity(app, i);
 	}
 
-	for (int i = 0; i < app->vertexCount; i++) {
+	for (int i = 0; i < app->particleCount; i++) {
 		app->sortedVertexPressures[i] = convertDensityToPressure(*app, i);
 	}
 	
 	//updateGradientVectorsSIMD(*app, 0, app->vertexCount);
 
-	for (int i = 0; i < app->vertexCount; i++) {
+	for (int i = 0; i < app->particleCount; i++) {
 		app->pressureForces[app->indices[i]] = calculatePressureForce(app, i);
 	}
 
@@ -344,7 +355,7 @@ void singleThreadedParticleCompute(
 	//	app->viscosityForces[app->indices[i]] = calculateViscosity(app, i);
 	//}
 
-	updatePositionsSIMD(app, mouseWorld, repelParticles, attractParticles, 0, app->vertexCount);
+	updatePositionsSIMD(app, mouseWorld, repelParticles, attractParticles, 0, app->particleCount);
 }
 
 
@@ -366,14 +377,14 @@ void multiThreadedParticleCompute(
 	}
 	app->pool.wait();
 
-	for (int i = 0; i < app->vertexCount; i++) {
+	for (int i = 0; i < app->particleCount; i++) {
 		app->indices[i] = i;
 	}
 
 	std::sort(
 		std::execution::par_unseq,
 		app->indices,
-		app->indices + app->vertexCount,
+		app->indices + app->particleCount,
 		[app](const int& a, const int& b) {
 			return app->hashValues[a] < app->hashValues[b];
 		}
@@ -388,7 +399,7 @@ void multiThreadedParticleCompute(
 
 	clearStartIdxs(app, 0, app->cellCount);
 
-	computeStartIdxs(app, 0, app->vertexCount);
+	computeStartIdxs(app, 0, app->particleCount);
 
 	for (int i = 0; i < app->thread_divisor; i++) {
 		app->pool.enqueue([app, i] {
@@ -433,7 +444,7 @@ void multiThreadedParticleCompute(
 	//}
 	//app->pool.wait();
 
-	updatePositionsSIMD(app, mouseWorld, repelParticles, attractParticles, 0, app->vertexCount);
+	updatePositionsSIMD(app, mouseWorld, repelParticles, attractParticles, 0, app->particleCount);
 }
 
 void singleThreadedParticleComputeSIMD(
@@ -444,15 +455,15 @@ void singleThreadedParticleComputeSIMD(
 ) {
 	int i_start = 0;
 
-	int i_end = app->vertexCount - 1;
+	int i_end = app->particleCount - 1;
 
 	predictPositionsSIMD(app, i_start, i_end);
 
 	computeArrayOfHashesSIMDv2(app, i_start, i_end);
 
-	__m256i i_end_v = _mm256_set1_epi32(app->vertexCount);
+	__m256i i_end_v = _mm256_set1_epi32(app->particleCount);
 
-	for (int j = 0; j < app->vertexCount; j += app->SIMDFactor) {
+	for (int j = i_start; j <= i_end; j += app->SIMDFactor) {
 		const __m256i SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(j), app->SIMDindices);
 
 		__m256i mask = _mm256_cmpgt_epi32(i_end_v, SIMDindices);
@@ -463,7 +474,7 @@ void singleThreadedParticleComputeSIMD(
 	std::sort(
 		//std::execution::par_unseq,
 		app->indices,
-		app->indices + app->vertexCount,
+		app->indices + app->particleCount,
 		[app](const int& a, const int& b) {
 			return app->hashValues[a] < app->hashValues[b];
 		}
@@ -477,20 +488,18 @@ void singleThreadedParticleComputeSIMD(
 
 	prepareNeighborsSIMD(app, i_start, i_end);
 	
-	for (int j = 0; j < app->vertexCount; j++) {
+	for (int j = i_start; j <= i_end; j++) {
 		app->sortedVertexDensities[j] = 0;
 		app->sortedVertexPressures[j] = 0;
 	}
 
 	updateDensitiesSIMD(*app, i_start, i_end, app->sortedVertexDensities);
 
-	for (int j = 0; j < app->vertexCount; j++) {
+	for (int j = i_start; j <= i_end; j++) {
 		app->sortedVertexPressures[j] = convertDensityToPressure(*app, j);
 	}
 
-	updateGradientVectorsSIMD(*app, i_start, i_end);
-
-	updatePositionsSIMD(app, mouseWorld, repelParticles, attractParticles, i_start, i_end);
+	updateGradientVectorsSIMD(*app, i_start, i_end, new float[app->particleCount]);
 }
 
 void multiThreadedParticleComputeSIMD(
@@ -505,7 +514,7 @@ void multiThreadedParticleComputeSIMD(
 	std::sort(
 		std::execution::par_unseq,
 		app->indices,
-		app->indices + app->vertexCount,
+		app->indices + app->particleCount,
 		[app](const int& a, const int& b) {
 			return app->hashValues[a] < app->hashValues[b];
 		}
@@ -529,7 +538,7 @@ void multiThreadedParticleComputeSIMD(
 
 	// Accumulate Densities form all threads
 	for (int i = 0; i < app->thread_divisor; i++) {
-		for (int j = 0; j < app->vertexCount; j++) {
+		for (int j = 0; j < app->particleCount; j++) {
 			float* temp = workingFloatArrays[i];
 			app->sortedVertexDensities[j] += temp[j];
 		}
