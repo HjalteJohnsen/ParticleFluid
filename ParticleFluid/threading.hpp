@@ -104,7 +104,7 @@ public:
         for (thread_local int j = i_start; j <= i_end; j += app_ref->SIMDFactor) {
             SIMDindices = _mm256_add_epi32(_mm256_set1_epi32(j), app_ref->SIMDindices);
 
-            mask = _mm256_or_epi32(_mm256_cmpgt_epi32(i_end_v, SIMDindices), _mm256_cmpeq_epi32(i_end_v, SIMDindices));
+            mask = _mm256_or_si256(_mm256_cmpgt_epi32(i_end_v, SIMDindices), _mm256_cmpeq_epi32(i_end_v, SIMDindices));
 
             _mm256_maskstore_epi32(&app_ref->indices[j], mask, SIMDindices);
         }
